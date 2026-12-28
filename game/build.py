@@ -385,11 +385,12 @@ def draw(days, trophies, skills, now):
     label = f"Tama, {titles.TITLES[tier][1]}. " + ", ".join(f"{v:,} {name}" for _, v, name, _ in trophies)
     pair = lambda frames, kind="": f'<g class="a {kind}">{frames[0]}</g><g class="b {kind}">{frames[1]}</g>'
     # the stage has rounded top corners; its bottom edge hides behind the panels
-    before = f'{show["defs"]}<defs>{sky()}<clipPath id="stage"><rect width="{WIDTH}" height="{SCENE + 4}" rx="2.5"/></clipPath></defs>'
-    scenery = (f'<rect width="{WIDTH}" height="{SCENE}" fill="url(#sky)"/><g class="star">{comet.svg()}</g>{pair((eclipse(1), eclipse(1.7)), "sun")}<g class="cloud">{clouds.svg()}</g>'
-               f'{back.svg()}{pair(sparks, "slow")}{show["world"]}{pair(fire_frames, "fast")}{embers}')
-    body = (f'<g clip-path="url(#stage)"><g class="t" style="animation-name:{show["camera"]}">{scenery}{show["front"]}</g>'
-            f'{show["styles"].show(sign.svg(), *show["calm"])}{show["overlay"]}</g>{front.svg()}')
+    before = f'{show["defs"]}<defs>{sky()}<clipPath id="stage"><rect width="{WIDTH}" height="{SCENE + 4}" rx="2.5"/></clipPath><clipPath id="page"><rect width="{WIDTH}" height="{HEIGHT + 4}" rx="2.5"/></clipPath></defs>'
+    scenery = (f'<g id="land"><rect width="{WIDTH}" height="{SCENE}" fill="url(#sky)"/><g class="star">{comet.svg()}</g>{pair((eclipse(1), eclipse(1.7)), "sun")}<g class="cloud">{clouds.svg()}</g>'
+               f'{back.svg()}</g>{pair(sparks, "slow")}{show["world"]}{pair(fire_frames, "fast")}{embers}')
+    name = f'<g id="sign">{sign.svg()}</g>'  # part of the picture, so attacks can cover it, cut it and swallow it
+    body = (f'<g class="t" style="animation-name:{show["jolt"]}"><g clip-path="url(#stage)"><g class="t" style="animation-name:{show["camera"]}">{scenery}{show["styles"].show(name, *show["calm"])}{show["front"]}</g>'
+            f'{show["overlay"]}</g><g id="panels">{front.svg()}</g><g clip-path="url(#page)">{show["outside"]}</g></g>')
     before = show["styles"].style() + before
     return document(WIDTH, HEIGHT, body, label, before)
 

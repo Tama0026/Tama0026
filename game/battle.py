@@ -3,17 +3,16 @@ flies into the purse before the slimes return. Damage and gold grow with the lev
 import math
 import random
 
+from book import BOOK, ICONS, KNIFE, MOTES
 from pixels import INK, Canvas
-from skills import BOOK, FALLING, ICONS, Fight, burst, disc, picture
+from shapes import HEIGHT, WIDTH, burst, disc, picture
+from ultimates import Fight
 
-WIDTH, HEIGHT = 250, 144
-ROUND, FINALE = 5.4, 10.0  # seconds for a skill, seconds for the ultimate
-SECONDS = 3 * ROUND + FINALE
+ROUND, FINALE, REWIND = 5.4, 11.0, 3.4  # seconds for a skill, for the ultimate, and for Zero Light's clock to undo the damage
 # light, middle, dark: the power of each title
 POWER = (("#FFFFFF", "#C9C2D8", "#7D7494"), ("#F0D8FF", "#B45AF2", "#5E3796"), ("#E8FFF2", "#5DFFB0", "#1F8A66"), ("#FFFFFF", "#7FE3FF", "#3E7AC0"),
          ("#FFE59A", "#A184E8", "#5E43A8"), ("#FFF6CF", "#FFB03C", "#E8502C"), ("#FFE3C4", "#FF4A4A", "#8E1A2C"), ("#FFFFFF", "#B9A8FF", "#5A3FD0"))
 STYLE = f"""
-.t{{animation:{SECONDS}s step-end infinite}}
 .f{{animation:f 1.2s step-end infinite}}@keyframes f{{0%{{opacity:1}}25%{{opacity:0}}}}
 .c{{animation:c .9s step-end infinite}}@keyframes c{{0%{{opacity:1}}25%{{opacity:0}}}}
 .w{{animation:w 1.8s step-end infinite}}@keyframes w{{25%{{transform:translateY(-1px)}}50%{{transform:translateY(-2px)}}75%{{transform:translateY(-1px)}}}}
@@ -32,7 +31,6 @@ SPIN = ["..kkk..", ".kYyyk.", "kYywyok", "kYywyok", "kYywyok", ".kyyok.", "..kkk
        ["...k...", "..kYk..", "..kyk..", "..kyk..", "..kyk..", "..kok..", "...k..."]
 BAT = ["k.......k", "kk.k.k.kk", ".kkkkkkk.", "..kRkRk..", "....k...."], [".........", "...k.k...", ".kkkkkkk.", "kkkRkRkkk", "k...k...k"]
 NUGGET = [".kkk.", "kYyyk", "kywok", "kyyok", ".kkk."]
-ORB = ["..mmm..", ".mwwwm.", "mwwwwmd", "mwwwmmd", "mwwmmdd", ".mmmdd.", "..ddd.."]
 PURSE = 172, 13  # right end and baseline of the gold counter
 BAR = 12, 61  # the skill bar
 
@@ -40,21 +38,20 @@ BAR = 12, 61  # the skill bar
 class Timeline:
     """Collects keyframes. Moments are given in seconds of the loop."""
 
-    def __init__(self):
-        self.rules = []
+    def __init__(self, seconds):
+        self.rules, self.seconds = [], seconds
 
     def rule(self, body):
         self.rules.append(f"@keyframes s{len(self.rules)}{{{body}}}")
         return f"s{len(self.rules) - 1}"
 
-    @staticmethod
-    def at(second):
-        return f"{min(100, 100 * second / SECONDS):.2f}%"
+    def at(self, second):
+        return f"{min(100, 100 * second / self.seconds):.2f}%"
 
     def show(self, body, *spans):
         spans = [(start, end) for start, end in spans if end > start]
         first = any(start <= 0 for start, _ in spans)
-        steps = "".join(f"{self.at(start)}{{opacity:1}}" + (f"{self.at(end)}{{opacity:0}}" if end < SECONDS else "") for start, end in spans)
+        steps = "".join(f"{self.at(start)}{{opacity:1}}" + (f"{self.at(end)}{{opacity:0}}" if end < self.seconds else "") for start, end in spans)
         return f'<g class="t" opacity="{int(first)}" style="animation-name:{self.rule(("" if first else "0%{opacity:0}") + steps)}">{body}</g>'
 
     def tween(self, body, start, end, before, after, steps, hold=0):
@@ -63,6 +60,18 @@ class Timeline:
 
     def move(self, body, start, end, dx, dy, steps, hold=0):
         return self.tween(body, start, end, "none", f"translate({dx}px,{dy}px)", steps, hold)
+
+    def path(self, body, keys, hold=0):
+        """Moves along the points (second, x, y)."""
+        places = [f"{{transform:translate({x:.1f}px,{y:.1f}px);animation-timing-function:linear}}" for _, x, y in keys]
+        name = self.rule(f"0%,{self.at(keys[0][0])}{places[0]}" + "".join(self.at(key[0]) + place for key, place in zip(keys[1:-1], places[1:-1])) + f"{self.at(keys[-1][0])},to{places[-1]}")
+        return self.show(f'<g class="t" style="animation-name:{name}">{body}</g>', (keys[0][0], keys[-1][0] + hold))
+
+    def zoom(self, body, keys):
+        """Flies through the points (second, x, y, size, degrees)."""
+        places = [f"{{transform:translate({x}px,{y}px) scale({size}) rotate({turn}deg);animation-timing-function:linear}}" for _, x, y, size, turn in keys]
+        name = self.rule(f"0%,{self.at(keys[0][0])}{places[0]}" + "".join(self.at(key[0]) + place for key, place in zip(keys[1:-1], places[1:-1])) + f"{self.at(keys[-1][0])},to{places[-1]}")
+        return self.show(f'<g class="t" style="animation-name:{name}">{body}</g>', (keys[0][0], keys[-1][0]))
 
     def rise(self, body, start, end):
         return self.move(body, start, end, 0, -9, 9)
@@ -82,7 +91,7 @@ class Timeline:
         return self.show(body, (start, end))
 
     def style(self):
-        return f"<style>{STYLE}{''.join(self.rules)}</style>{CALMER}"
+        return f"<style>{STYLE}.t{{animation:{self.seconds:.1f}s step-end infinite}}{''.join(self.rules)}</style>{CALMER}"
 
 
 def sprite(rows, x, y, palette):
@@ -91,14 +100,14 @@ def sprite(rows, x, y, palette):
     return c.svg()
 
 
-def gaps(spans):
+def gaps(spans, seconds):
     """The rest of the loop."""
     result, last = [], 0
     for start, end in sorted(spans):
         if start > last:
             result.append((last, start))
         last = max(last, end)
-    return result + [(last, SECONDS)]
+    return result + [(last, seconds)]
 
 
 def without(spans, gone):
@@ -150,16 +159,18 @@ def number(text, x, y, color="#FFE59A", anchor="middle", scale=1):
 
 def battle(look, tier, ground, coins, slimes, slime, coin_colors, stats, flare, level, gold):
     """Returns the styles, the world, what happens in front of it, the overlays, the camera and when the screen is calm."""
-    time, power, (rows, colors) = Timeline(), POWER[tier], look
+    seconds = 3 * ROUND + FINALE + (REWIND if tier == 7 else 0)
+    time, power, (rows, colors) = Timeline(seconds), POWER[tier], look
     x0, y0 = 250 - len(rows[0]), ground - len(rows)
-    fight = Fight(time, power, look, x0, y0, ground, slimes, level)
+    fight = Fight(time, power, look, x0, y0, ground, slimes, level, tier)
+    fight.coins = coins
     shapes, palette = slime
 
     # when things happen: (cast, attack) for every skill
     casts = [(n * ROUND + .7, n * ROUND + 1.4) for n in range(3)]
     close = 3 * ROUND + .5, 3 * ROUND + 2.7  # the close-up before the ultimate
     casts.append((close[0], close[1] + .25))
-    ends = [ROUND, 2 * ROUND, 3 * ROUND, SECONDS]
+    ends = [ROUND, 2 * ROUND, 3 * ROUND, seconds]
 
     lean = Canvas(WIDTH, HEIGHT)
     for y, row in enumerate(rows):
@@ -168,16 +179,18 @@ def battle(look, tier, ground, coins, slimes, slime, coin_colors, stats, flare, 
     disc(round_disc, 10, 10, 9, "none")
     defs = "".join(f'<g id="{name}">{body}</g>' for name, body in (
         *((f"k{i}", sprite(face, 0, 0, coin_colors)) for i, face in enumerate(SPIN)), ("g", sprite(NUGGET, 0, 0, coin_colors)),
-        ("hero", lean.svg()), ("orb", picture(ORB, power)), ("prey", sprite(shapes[0], 0, 0, palette)), ("flat", sprite(shapes[1], 0, 0, palette)),
-        ("disc", f'<g transform="translate(-10.5 -10.5)">{round_disc.svg()}</g>'.replace(' fill="none"', "")), *((name, picture(shape, power)) for name, shape in FALLING.items())))
+        ("hero", lean.svg()), ("prey", sprite(shapes[0], 0, 0, palette)), ("flat", sprite(shapes[1], 0, 0, palette)),
+        ("disc", f'<g transform="translate(-10.5 -10.5)">{round_disc.svg()}</g>'.replace(' fill="none"', "")), ("knife", picture(KNIFE, power)), ("mote", picture(MOTES[tier], power))))
+    defs += (f'<radialGradient id="edge" cx=".5" cy=".5" r=".75"><stop offset=".62" stop-color="{power[1]}" stop-opacity="0"/>'
+             f'<stop offset=".85" stop-color="{power[1]}" stop-opacity=".28"/><stop offset="1" stop-color="{power[2]}" stop-opacity=".7"/></radialGradient>')
 
     world, front, loot, arrivals = [], [], [], []
     purse = PURSE[0] - 8 * len(f"{gold:,}") - 9, PURSE[1] - 7
     alive = [[0] for _ in slimes]
     rng = random.Random(3)
-    for n, ((cast, strike), end, (kind, name, *shape)) in enumerate(zip(casts, ends, BOOK[tier])):
+    for n, ((cast, strike), end, (kind, _)) in enumerate(zip(casts, ends, BOOK[tier])):
         fight.vanish = None
-        hits = getattr(fight, kind)(strike, *shape)
+        hits = getattr(fight, kind)(strike)
         pieces, worth = min(8, 3 + level // 10) if n < 3 else 9, level * (1 if n < 3 else 3)
         order = {spot: i for i, spot in enumerate(slimes)}
         for i, ((moment, x, y), spot) in enumerate(zip(hits, fight.slimes)):
@@ -206,11 +219,11 @@ def battle(look, tier, ground, coins, slimes, slime, coin_colors, stats, flare, 
         turn = "".join(f'<use href="#k{face}" class="c" opacity="{int(i == 0)}" style="animation-delay:{-x / 160 - .9 + i * .225:.2f}s"/>' for i, face in enumerate((0, 1, 2, 1)))
         spinning = f'<g transform="translate({x} {y})"><g class="w" style="animation-delay:{-x / 90:.2f}s">{turn}</g></g>'
         taken = swept + (230 - x) / 400
-        world.append(time.show(spinning, (0, taken), (SECONDS - 1.2 + x / 500, SECONDS)))
+        world.append(time.show(spinning, (0, taken), (seconds - 1.2 + x / 500, seconds)))
         loot.append(time.fly(f'<use href="#k0" x="{x}" y="{y}"/>', taken, taken + 1.1, (0, -9), (purse[0] - x, purse[1] - y)))
         arrivals.append((taken + 1.1, level))
     for i, (x, y) in enumerate(slimes):
-        moments, delay = alive[i] + [SECONDS], f'style="animation-delay:-{i * .55:.2f}s"'
+        moments, delay = alive[i] + [seconds], f'style="animation-delay:-{i * .55:.2f}s"'
         jump = f'<g class="j" {delay}><g class="u" opacity="0" {delay}><use href="#prey" x="{x}" y="{y}"/></g><g class="q" {delay}><use href="#flat" x="{x}" y="{y}"/></g></g>'
         world.append(time.show(jump, *zip(moments[::2], moments[1::2])))
     bat = {"k": "#1A1440", "R": "#FF5A4A"}
@@ -226,17 +239,17 @@ def battle(look, tier, ground, coins, slimes, slime, coin_colors, stats, flare, 
         if moment - marks[-1] > .16:
             marks.append(moment)
     marks = marks[:-1] + [full] if full - marks[-1] < .16 else marks + [full]
-    for a, b in zip(marks, marks[1:] + [SECONDS - .4]):
+    for a, b in zip(marks, marks[1:] + [seconds - .4]):
         value = start + round((gold - start) * sum(amount for when, amount in arrivals if when <= a + .01) / prize)
         spans = [(a, min(b, close[0]))] + [(max(a, close[1]), b)] if a < close[1] and b > close[0] else [(a, b)]
         counter.append(time.show(number(f"{value:,}", *PURSE, "#FFC94D", "end"), *spans))
-    counter.append(time.show(f'<use href="#k0" x="{purse[0]}" y="{purse[1]}"/>', (casts[0][1], close[0]), (close[1], SECONDS - .4)))
+    counter.append(time.show(f'<use href="#k0" x="{purse[0]}" y="{purse[1]}"/>', (casts[0][1], close[0]), (close[1], seconds - .4)))
     counter.append(time.rise(number(f"+{prize:,}", PURSE[0], PURSE[1] + 19, "#8BE08A", "end"), full, full + 1.6))
 
     # night falls when power gathers
     dark = "0%{opacity:0}" + "".join(f"{time.at(a)}{{opacity:0}}{time.at(a + .35)},{time.at(b)}{{opacity:{deep}}}{time.at(b + .5)}{{opacity:0}}"
-                                    for a, b, deep in [(cast, strike + .8, .45) for cast, strike in casts[:3]] + [(close[0], final + 1.9, .72)]) + "to{opacity:0}"
-    night = f'<rect width="{WIDTH}" height="{HEIGHT}" fill="#05051A" opacity="0" style="animation:{time.rule(dark)} {SECONDS}s linear infinite"/>'
+                                    for a, b, deep in [(cast, strike + .8, .45) for cast, strike in casts[:3]] + [(close[0], final + fight.length - .2, .72)]) + "to{opacity:0}"
+    night = f'<rect width="{WIDTH}" height="{HEIGHT}" fill="#05051A" opacity="0" style="animation:{time.rule(dark)} {seconds:.1f}s linear infinite"/>'
     sun = time.show(f'<g class="a fast">{flare[0]}</g><g class="b fast">{flare[1]}</g>', (close[0], final + 1.4))
     motes, rng = [], random.Random(5)
     for i in range(12):
@@ -258,7 +271,7 @@ def battle(look, tier, ground, coins, slimes, slime, coin_colors, stats, flare, 
             eyes.rect(x, y0 + 10 - reach // 2, 1, 2 * (reach // 2) + 1, color)
     lunge = "0%{transform:none}" + "".join(f"{time.at(a)}{{transform:translateX(-7px)}}{time.at(a + .5)}{{transform:translateX(-4px)}}{time.at(a + .8)}{{transform:none}}" for a, _ in striking)
     hero = [time.show(streams, (close[0], final)), time.show(motes, *charging, (full, full + .7)), time.show(glow, *charging, (full, full + .5)),
-            time.show(rest, *gaps(charging + striking + [(a, b) for a, b in fight.away if b > a])), time.show(sprite(low, x0, y0, colors), *charging),
+            time.show(rest, *gaps(charging + striking + [(a, b) for a, b in fight.away if b > a], seconds)), time.show(sprite(low, x0, y0, colors), *charging),
             f'<g class="t" style="animation-name:{time.rule(lunge)}">{time.show("""<use href="#hero"/>""", *without(striking, fight.away))}</g>',
             time.show(eyes.svg(), (close[0] + .55, close[0] + .7), (close[0] + .8, close[0] + 1.25))]
     names = [time.show(number(BOOK[tier][n][1], 246, y0 - 5, power[0], "end"), (casts[n][0], casts[n][1] + 1)) for n in range(3)]
@@ -276,21 +289,30 @@ def battle(look, tier, ground, coins, slimes, slime, coin_colors, stats, flare, 
             busy = moment + .25
     camera = time.rule("".join(f"{time.at(moment)}{{transform:{value};animation-timing-function:{ease}}}" for moment, value, ease in sorted(keys)) + "to{transform:none}")
 
+    # a blow so hard that the whole panel jumps; it zooms in a little, so that no edge shows
+    blows = {}
+    for moment, hard in sorted(fight.jolts):
+        for i, (dx, dy) in enumerate(((1, .7), (-.9, -.8), (.7, -.6), (-.6, .5), (.4, .35), (-.25, -.2))):
+            zoom = 1 + .0125 * hard * (1 - i / 6)
+            blows[moment + i * .045] = f"translate({dx * hard - 125 * (zoom - 1):.1f}px,{dy * hard - 139 * (zoom - 1):.1f}px) scale({zoom:.3f})"
+        blows[moment + .27] = "none"
+    jolt = time.rule("0%{transform:none}" + "".join(f"{time.at(moment)}{{transform:{value}}}" for moment, value in sorted(blows.items())))
+
     # overlays: the skill bar and the title card of the ultimate
-    overlay = [time.show("".join(counter), (0, SECONDS))]
+    overlay = [time.show("".join(counter), (0, seconds))]
     slots = []
-    for n, (kind, *_) in enumerate(BOOK[tier]):
+    for n, (kind, _) in enumerate(BOOK[tier]):
         x, (cast, strike) = BAR[0] + n * 15, casts[n]
         c, lit = Canvas(WIDTH, HEIGHT), Canvas(WIDTH, HEIGHT)
         for canvas, edge in ((c, "#6C70B8" if n < 3 else "#D9862B"), (lit, "#FFFFFF")):
             canvas.rect(x, BAR[1], 13, 13, edge)
             canvas.rect(x + 1, BAR[1] + 1, 11, 11, INK if canvas is c else power[2])
-            canvas.sprite(ICONS[kind if n < 3 else "ultimate"], x + 2, BAR[1] + 2, dict(zip("wmd", power)) | {"k": INK})
-        slots.append(c.svg() + time.show(lit.svg(), (cast, strike)))
+            canvas.sprite(ICONS[kind], x + 2, BAR[1] + 2, dict(zip("wmd", power)) | {"k": INK})
+        slots.append(f'<g id="slot{n}">{c.svg()}</g>' + time.show(lit.svg(), (cast, strike)))
         for step in range(4):  # cooling down
             tall = 11 - step * 3
             slots.append(time.show(f'<rect x="{x + 1}" y="{BAR[1] + 12 - tall}" width="11" height="{tall}" fill="#05051A" opacity=".72"/>', (strike + step * .9, strike + (step + 1) * .9)))
-    overlay.append(time.show("".join(slots), (0, close[0]), (final + 2.1, SECONDS)))
+    overlay.append(time.show("".join(slots), (0, close[0]), (final + fight.length, seconds)))
     lines = "".join(f'<rect class="l" x="{250 + rng.randint(0, 80)}" y="{rng.randint(18, 124)}" width="{rng.randint(18, 60)}" height="{1 + i % 2}" fill="{power[i % 3]}" opacity=".55" style="animation-delay:-{i * .037:.2f}s"/>' for i in range(14))
     card = lines + "".join(f'<rect x="0" y="{y}" width="{WIDTH}" height="13" fill="#05050F"/>' for y in (0, HEIGHT - 13))
     overlay.append(time.show(card, (close[0] + .1, close[1])))
@@ -301,4 +323,4 @@ def battle(look, tier, ground, coins, slimes, slime, coin_colors, stats, flare, 
     overlay.append(time.move(f'<g transform="translate(-160 0)">{title}</g>', close[0] + .3, close[0] + .55, 160, 0, 6, hold=close[1] - close[0] - .55))
     flash = [time.show(f'<rect width="{WIDTH}" height="{HEIGHT}" fill="{power[1]}" opacity=".3"/>', *((strike, strike + .06) for _, strike in casts))]
     return {"styles": time, "defs": f"<defs>{defs}</defs>", "world": "".join(world), "front": night + sun + "".join(hero + fight.layers + front + flash + names),
-            "overlay": "".join(loot + overlay), "camera": camera, "calm": [(0, close[0]), (final + 2.1, SECONDS)]}
+            "overlay": "".join(loot + overlay), "outside": "".join(layer for _, layer in sorted(fight.outside, key=lambda item: item[0])), "camera": camera, "jolt": jolt, "calm": [(0, close[0]), (final + fight.length, seconds)]}
