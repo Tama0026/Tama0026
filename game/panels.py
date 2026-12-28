@@ -7,6 +7,7 @@ from pathlib import Path
 
 import heroes
 from pixels import GOLD, INK, LINE, MUTED, NAVY, PANEL, TEXT, Canvas, document, text_width, wrap, window
+from settings import ME
 
 ICONS = json.loads((Path(__file__).parent / "icons.json").read_text(encoding="utf-8"))
 OWN = {"k": INK, "w": "#FFFFFF", "c": "#F3E3BF", "n": "#B98A55", "N": "#7C5333", "r": "#F2603F", "b": "#4FA8E8", "B": "#2B62B8",
@@ -25,6 +26,8 @@ OWN_ICONS = {
             "..krrrkkkkkkrrrk..", "..krwrrrrrrrrrrk..", "..krwrrrrrrrrrrk..", "..kgkkrrrrrrkkgk..", "..kGGGkkkkkkGGgk..", "..kGwGGGGGGGGGgk..",
             "..krkkGGGGGGkkrk..", "..krrrkkkkkkrrrk..", "..krwrrrrrrrrrrk..", "...kkrrrrrrrrkk...", ".....kkkkkkkk.....", ".................."],
 }
+
+KNOWN_ICONS = {*ICONS, *OWN_ICONS}
 
 
 def icon(c, name, x, y):
@@ -259,14 +262,8 @@ def library(c, f):
         c.rect(x, 44, 2, 7, "#F3E3BF"); c.rect(x, 40 - f, 2, 4 + f, "#FFC94D"); c.dot(x + f, 39 - f, "#F2703F")
 
 
-QUESTS = {
-    "work": (office, "Business apps", "Private, at work", "Dashboards, reporting and Excel automation on web and desktop, with an AI assistant over MCP.",
-             ("django", "fastapi", "graphql", "react", "nextjs", "electron", "postgres", "docker")),
-    "tft": (arena, "Coaching TFT", "Private", "Reads the Teamfight Tactics screen with computer vision, then plans each round with a local LLM.",
-            ("py", "opencv", "ocr", "llama", "cs")),
-    "course": (library, "Full Course", "Open source", "eLearning platform with AI-made lessons, anti-cheat exams and live gamification.",
-               ("nextjs", "nestjs", "graphql", "postgres", "googlegemini")),
-}
+PICTURES = {"office": office, "arena": arena, "library": library}
+QUESTS = {quest["key"]: quest for quest in ME["quests"]}
 
 
 def picture(c, frames, draw, x, y):
@@ -279,7 +276,8 @@ def picture(c, frames, draw, x, y):
 
 
 def quest(key, title_row):
-    draw, title, status, about, tools = QUESTS[key]
+    draw = PICTURES[QUESTS[key]["picture"]]
+    title, status, about, tools = (QUESTS[key][part] for part in ("title", "status", "about", "tools"))
     top = 16 if title_row else 0
     height = top + 85
     c, frames = Canvas(250, height), (Canvas(250, height), Canvas(250, height))
@@ -292,7 +290,6 @@ def quest(key, title_row):
     c.text(title, 90, top + 16, TEXT, "big")
     c.text(status, 90, top + 26, GOLD if status == "Open source" else MUTED)
     lines = wrap(about, 152)
-    assert len(lines) <= 3, (key, lines)
     for i, line in enumerate(lines):
         c.text(line, 90, top + 36 + i * 9, TEXT)
     for i, name in enumerate(tools):
@@ -306,14 +303,7 @@ def layers(c, frames):
 
 # ---------------------------------------------------------------- inventory
 
-BAG = (
-    ("Backend", (("py", "Python"), ("django", "Django"), ("fastapi", "FastAPI"), ("nestjs", "NestJS"), ("graphql", "GraphQL"))),
-    ("Frontend", (("ts", "TypeScript"), ("react", "React"), ("nextjs", "Next.js"), ("tailwind", "Tailwind"), ("antdesign", "Ant Design"), ("electron", "Electron"))),
-    ("AI", (("modelcontextprotocol", "MCP"), ("lora", "LoRA"), ("llama", "llama.cpp"), ("googlegemini", "Gemini"), ("opencv", "OpenCV"), ("ocr", "OCR"))),
-    ("Data", (("postgres", "PostgreSQL"), ("sqlite", "SQLite"), ("prisma", "Prisma"), ("docker", "Docker"), ("githubactions", "Actions"))),
-    ("Deploy", (("vercel", "Vercel"), ("neon", "Neon"), ("render", "Render"), ("azure", "Azure"), ("firebase", "Firebase"), ("googleplay", "Google Play"))),
-    ("Veteran", (("cs", "C#"), ("dotnet", ".NET"), ("sql", "SQL Server"), ("flutter", "Flutter"))),
-)
+BAG = tuple((row["group"], row["tools"]) for row in ME["inventory"])
 
 
 def inventory():
@@ -343,9 +333,10 @@ def dialogue(hero, colors, title):
     c, arrow = Canvas(250, 64), Canvas(250, 64)
     c.rect(0, 0, 250, 64, INK)
     window(c, 3, 8, 244, 54)
-    window(c, 8, 1, 44 + round(text_width(title)), 15)
-    c.text("Tam", 15, 12, GOLD, "big")
-    c.text(title, 44, 11.5, TEXT)
+    start = 20 + 8 * len(ME["nickname"])
+    window(c, 8, 1, start + round(text_width(title)), 15)
+    c.text(ME["nickname"], 15, 12, GOLD, "big")
+    c.text(title, start, 11.5, TEXT)
     c.rect(200, 16, 40, 38, INK)
     c.rect(201, 17, 38, 36, "#8A56A8")
     for y in range(17, 53):
@@ -355,10 +346,8 @@ def dialogue(hero, colors, title):
     face = Canvas(38, 36)
     face.sprite(heroes.portrait(hero, 19, 18), 0, 0, colors, 2)
     c.paste(face, 201, 17)
-    text = ("Hi! I'm a full-stack developer in Vietnam. I build Python backends, React and TypeScript frontends, "
-            "and tools that put language models to work.")
+    text = ME["greeting"]
     lines = wrap(text, 180)
-    assert len(lines) <= 4, lines
     for i, line in enumerate(lines):
         c.text(line, 12, 27 + i * 9.5, TEXT)
     arrow.sprite(["yyyyy", ".yyy.", "..y.."], 190, 55, {"y": GOLD})
@@ -388,7 +377,7 @@ def build(days, today, hero, colors, title):
     return {
         "dialogue.svg": dialogue(hero, colors, title),
         "world.svg": world(days, today),
-        **{f"quest-{key}.svg": quest(key, key == "work") for key in QUESTS},
+        **{f"quest-{key}.svg": quest(key, n == 0) for n, key in enumerate(QUESTS)},
         "inventory.svg": inventory(),
         "email.svg": button("Email me", ENVELOPE, "left"),
         "cv.svg": button("My CV", PAPER, "right"),
