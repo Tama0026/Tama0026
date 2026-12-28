@@ -83,7 +83,7 @@ class Pictures(unittest.TestCase):
             build.ME["name"] = before
 
     def test_every_panel(self):
-        for name, content in panels.build({TODAY.isoformat(): 5}, TODAY, *build.heroes.LOOKS[0], "Nameless").items():
+        for name, content in panels.build({TODAY.isoformat(): 5}, TODAY, build.heroes.LOOKS[0], "Nameless").items():
             with self.subTest(name):
                 xml.dom.minidom.parseString(content)
 

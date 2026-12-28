@@ -2,6 +2,7 @@
 import math
 import random
 
+import dragon
 from pixels import INK, Canvas
 from shapes import HEIGHT, WIDTH, cut, disc, polygon, stroke
 from skills import Skills
@@ -309,83 +310,29 @@ class Fight(Skills):
         self.length = 2.3
         return [(at + 1.1 + .6 * abs(x + 4 - cx) / 170, x, y) for x, y in self.slimes]
 
-    def true_form(self, pose):
-        """What Zero Light looks like when it stops pretending: horns, claws, a drawn blade and a body that ends in smoke.
-
-        Poses 0 and 1 beat the wings with the blade held high; 2 is the end of the cut.
-        """
-        beat, done = min(pose, 1), pose == 2
-        c, body, cx = Canvas(200, 150), Canvas(200, 150), 100
-        lift = beat * 2
-        both = lambda points: ([(cx + x, y) for x, y in points], [(cx - x, y) for x, y in points])
-        for grow, color in ((2.6, self.power[2]), (1.3, self.power[1]), (0, "#FFFFFF")):  # wings, a long row and a short one
-            for side in (-1, 1):
-                for n in range(12):
-                    row, k = divmod(n, 7)
-                    angle = math.radians((-74 + k * 15 if not row else -52 + k * 19) + beat * (12 - k * 1.5))
-                    long, wide = ((56, 68, 84, 88, 76, 58, 42)[k] if not row else (44, 52, 50, 42, 32)[k]) + grow * 2, 4.6 - k * .3
-                    root = cx + side * 9, 66 + k * 1.8
-                    along, across = (side * math.cos(angle), math.sin(angle)), (-side * math.sin(angle), math.cos(angle))
-                    size = (wide if grow else wide * (.3 if row else .4)) + grow
-                    bend = root[0] + along[0] * long * .62, root[1] + along[1] * long * .62 - 3
-                    polygon(c, [root, (bend[0] + across[0] * size, bend[1] + across[1] * size), (root[0] + along[0] * long, root[1] + along[1] * long), (bend[0] - across[0] * size, bend[1] - across[1] * size)], color)
-        # the silhouette
-        for x, y, tip, wide in ((-15, 74, (-50, 122), 8), (15, 74, (50, 122), 8), (-9, 80, (-27, 137), 8), (9, 80, (27, 137), 8), (0, 82, (0, 147), 9)):
-            sway = (3 if beat else -3) * (1 if x >= 0 else -1)
-            middle = cx + (x + tip[0]) / 2 + sway * 1.5 - (tip[0] * .16), (y + tip[1]) / 2 + 4
-            polygon(body, [(cx + x - wide, y), (cx + x + wide, y), (middle[0] + wide * .7, middle[1]), (cx + tip[0] + sway, tip[1]), (middle[0] - wide * .7, middle[1])], INK)
-        for shape in ([(0, 60), (17, 60), (15, 72), (9, 84), (12, 92), (0, 94)], [(5, 58), (17, 57), (36, 46), (30, 58), (39, 62), (27, 66), (20, 73), (6, 68)],
-                      [(0, 34), (6, 35), (10, 40), (11, 48), (7, 56), (0, 62)], [(6, 41), (13, 35), (17, 25), (13, 9), (24, 20), (27, 33), (19, 45), (10, 49)], [(0, 38), (0, 25), (4, 36)], [(9, 50), (19, 50), (14, 55), (8, 56)]):
-            for half in both(shape):
-                polygon(body, half, INK)
-        stroke(body, [(cx - 26, 62), (cx - 42, 74 - lift), (cx - 57, 65 - lift)], 9, INK, 6)
-        if not done:
-            stroke(body, [(cx + 26, 62), (cx + 43, 68 - lift), (cx + 53, 52 - lift)], 9, INK, 7)
-        for tip in ((-73, 55), (-76, 63), (-73, 72), (-64, 78)):
-            stroke(body, [(cx - 57, 65 - lift), (cx + tip[0] + 5, tip[1] - lift + 1), (cx + tip[0], tip[1] - lift + 3)], 4, INK, 1)
-        blade = lambda size: [(cx + 50 - size * .8, 56 - lift + size), (cx + 53 - size * 1.5, 46 - lift), (cx + 72 - size, 16), (cx + 88 + size * .4, 7 - size), (cx + 82 + size, 22), (cx + 61 + size * 1.5, 50 - lift), (cx + 56 + size, 58 - lift + size)]
-        if not done:
-            for size, color in ((5, self.power[2]), (3, self.power[1]), (0, "#FFFFFF")):
-                polygon(c, blade(size), color)
-        spots = [(x, y) for y, row in enumerate(body.grid) for x, color in enumerate(row) if color]
-        for size, color in ((4, self.power[2]), (3, self.power[1]), (1, "#FFFFFF")):
-            for x, y in spots:
-                for dx in range(-size, size + 1):
-                    c.rect(x + dx, y - size + abs(dx), 1, 2 * (size - abs(dx)) + 1, color)
-        for x, y in spots:
-            c.dot(x, y, "#07060F")
-        # light inside the armour
-        inside = set(spots)
-        detail = Canvas(200, 150)
-        for shape in ([(18, 70), (31, 62)], [(20, 60), (32, 51)], [(5, 66), (13, 64)], [(5, 76), (12, 71)], [(4, 84), (9, 79)], [(14, 40), (20, 31), (17, 17)], [(17, 41), (23, 30)], [(10, 92), (17, 108), (25, 126)], [(16, 82), (30, 98), (42, 113)], [(3, 98), (2, 116), (1, 134)]):
-            for half in both(shape):
-                stroke(detail, half, 1, self.power[2])
-        for shape in ([(2, 80), (6, 71), (16, 66), (28, 58)], [(0, 90), (0, 112)]):
-            for half in both(shape):
-                stroke(detail, half, 1, self.power[1])
-        for size, color in ((7, self.power[2]), (5, self.power[1]), (3, "#FFFFFF")):
-            polygon(detail, [(cx, 74 - size * 1.3), (cx + size, 74), (cx + .5, 74 + size * 1.5), (cx - size, 74)], color)
-        for grow, color in ((1, self.power[1]), (0, "#FFFFFF")):
-            for half in both([(2 - grow, 50), (10 + grow, 43 - grow), (9 + grow, 48 + grow), (4, 52 + grow)]):
-                polygon(detail, half, color)
-        polygon(detail, [(cx, 37), (cx + 2, 41), (cx + .5, 46), (cx - 1.5, 41)], self.power[1])
-        for y, row in enumerate(detail.grid):
-            for x, color in enumerate(row):
-                if color and (x, y) in inside:
-                    c.dot(x, y, color)
-        if done:  # the arm has swung across the body
-            for size, color in ((17, self.power[2]), (13, self.power[1]), (8, "#FFFFFF")):
-                stroke(c, [(cx + 2, 96), (cx - 38, 118), (cx - 82, 143)], size, color, max(1, size - 9))
-            for size, color in ((6, self.power[2]), (4, self.power[1]), (2, "#FFFFFF"), (0, "#07060F")):
-                stroke(c, [(cx + 27, 62), (cx + 36, 82), (cx + 5, 95)], 9 + size, color, 7 + size)
-        return c.svg()
-
     def void(self, at):
-        """Eyes open in the sky, everything is gone, Zero Light flies out of the frame and cuts the darkness open."""
-        time, tall = self.time, 278  # this one covers the panels too
-        start, slash, opened = at + 1.4, at + 2.72, at + 3.74
-        out = self.outside
+        """A dragon comes out of the dark and burns the whole page to white. A clock chains it, counts to zero, undoes it all and whirls it back to where it stood."""
+        time, tall, out, rng = self.time, 278, self.outside, random.Random(17)
+        page = lambda color, opacity=1: f'<rect y="-5" width="{WIDTH}" height="{tall + 10}" fill="{color}" fill-opacity="{opacity}"/>'
+        fly, wake, fire, clock = at + 1.3, at + 2.36, at + 3.5, at + 5.75
+        ticks = [clock + .8 + n * .5 for n in range(4)]  # 3, 2, 1, 0
+        healed = ticks[3] + 1.5  # the whirl brings it home
+        self.length = healed - at
+        cx, cy = 125, 128
+        home = 202, self.ground - 46  # the middle of the dragon that hovers over the map
+        track = []  # the way home: (second, x, y, share), round and round, faster and faster
+        for n in range(31):
+            share = n / 30
+            wide, angle = 50 * math.sin(math.pi * share ** .8), math.pi + share * 2.5 * math.tau
+            drift = share * share * (3 - 2 * share)
+            track.append((ticks[3] + .22 + (healed - ticks[3] - .22) * share ** .85, round(cx + (home[0] - cx) * drift + math.cos(angle) * wide, 1),
+                          round(cy + (home[1] - cy) * drift + math.sin(angle) * wide * .8, 1), share))
+        whirl = lambda first, last, turns: [(t, x, y, round(first + (last - first) * share, 3), round(360 * turns * share)) for t, x, y, share in track]
+        coins = "".join(f'<use href="#k0" x="{x}" y="{y}"/>' for x, y in self.coins)
+        slots = "".join(f'<use href="#slot{n}"/>' for n in range(4))
+        out.append((0, f'<defs><g id="whole"><g clip-path="url(#stage)">{self.view(0).replace("""<use href="#hero"/>""", "")}{coins}{slots}</g><use href="#panels"/></g></defs>{dragon.shapes(self.power)}'))
 
+        # two eyes open and the light goes out
         def eyes(share, glance=0):
             c = Canvas(WIDTH, HEIGHT)
             for side in (-1, 1):
@@ -397,254 +344,134 @@ class Fight(Skills):
                     polygon(c, [(x, 60), (x + 5, 74), (x, 89), (x - 5, 74)], INK)
                     c.rect(x - 1, 70, 2, 6, self.power[1])
             return c.svg()
-        dark = '<rect y="-5" width="250" height="290" fill="#020208"/>'
         self.screen("#020208", .6, (at, at + 1.05))
         for body, first, last in ((eyes(.05), .1, .22), (eyes(.4), .22, .3), (eyes(1), .3, .5), (eyes(1, -6), .5, .64), (eyes(1, 6), .64, .78), (eyes(1), .78, 1.16), (eyes(.4), 1.16, 1.22), (eyes(.05), 1.22, 1.28)):
             out.append((1, time.show(body, (at + first, at + last))))
         out.append((0, time.grow('<use href="#disc" fill="#020208"/>', at + .82, at + 1.04, 202, 34, 1.5, 40, 8)))
-        out.append((0, time.show(dark, (at + 1.03, opened))))
+        out.append((0, time.show('<use href="#whole"/>', (wake - .02, healed))))
+        for opacity, first, last in ((1, at + 1.03, wake), (.75, wake, wake + .07), (.5, wake + .07, wake + .14), (.25, wake + .14, wake + .21)):  # one beat of the wings blows the dark away
+            out.append((0, time.show(page("#020208", opacity), (first, last))))
+        for n in range(40):
+            angle, t = rng.uniform(0, 360), fly + n * .024
+            streak = time.move(f'<rect width="{rng.randint(16, 60)}" height="{1 + n % 3}" fill="{("#FFFFFF", *self.power[1:])[n % 3]}"/>', t, t + .3, 260, 0, 9)
+            out.append((1, f'<g transform="translate({cx} {cy}) rotate({angle:.0f}) translate(24 0)">{streak}</g>'))
 
-        shapes = [f'<g id="light{beat}"><g transform="translate(-100 -64)">{self.true_form(beat)}</g></g>' for beat in range(3)]
-        out.append((0, f"<defs>{''.join(shapes)}</defs>"))
-        flying = '<g class="a fast"><use href="#light0"/></g><g class="b fast"><use href="#light1"/></g>'
+        # the dragon: the wings change pose, everything hangs on one path. (second, x, y of the shoulders, size, degrees)
+        keys = [(fly, 125, 110, .05, 0), (fly + .24, 96, 92, .16, -10), (fly + .52, 160, 104, .5, 9), (fly + .78, 125, 122, 1.22, 0), (fly + .94, 125, 108, 1, 0), (wake, 125, 98, 1, 0), (wake + .12, 125, 112, 1.04, 0),
+                (wake + .4, 125, 100, 1, 0), (wake + .56, 125, 110, 1.02, 0), (fire - .5, 125, 104, 1, 0), (fire - .06, 125, 84, .9, 0), (fire + .06, 125, 112, 1.2, 0), (fire + 1.5, 125, 106, 1.14, 0),
+                (fire + 1.75, 125, 98, 1, 0), (clock + .1, 125, 106, 1, 0), (clock + .3, 125, 110, .84, 0)]
+        for n, t in enumerate((clock + .44, clock + .56, clock + .68)):  # it fights the chains
+            keys.append((t, 125 + (-1) ** n * 5, 110, .82, (-1) ** n * 5))
+        for tick, size, before in zip(ticks, (.66, .5, .34), (.8, .66, .5)):
+            keys += [(tick, 125, 112, before, 0), (tick + .08, 125, cy - 6 - 26 * size, size, 0)]
+            keys += [(tick + .16 + n * .08, 125 + (-1) ** n * 3, round(cy - 6 - 26 * size), round(size * 1.04, 2), (-1) ** n * 4) for n in range(4)]
+        keys = [key if key[0] not in ticks[1:3] else (key[0], 125, round(cy - 6 - 26 * key[3]), key[3], 0) for key in keys]
+        keys += [(ticks[3], 125, cy - 15, .34, 0), (ticks[3] + .12, 125, cy - 8, .42, -20), *whirl(.36, .07, 4)]
+        beats, t, order = [[], [], []], fly, (0, 1, 2, 1)
+        n = 0
+        while t < healed:
+            if wake - .1 < t < wake + .1:
+                step = .1
+            else:
+                step = .09 if t < fire - .5 or clock < t else .5 if t < fire - .1 else .13  # wide open while it draws breath
+            beats[0 if fire - .5 <= t < fire - .1 else order[n % 4]].append((round(t, 3), round(min(healed, t + step), 3)))
+            t, n = t + step, n + 1
+        roaring = [(fly + .72, fly + 1), (fire - .02, fire + 1.6), (clock + .3, clock + .76), *((tick + .06, tick + .4) for tick in ticks[:3])]
+        quiet = [(a, b) for a, b in zip([fly] + [b for _, b in roaring], [a for a, _ in roaring] + [healed]) if b > a]
+        shape = ("".join(time.show(f'<use href="#wing{pose}"/>', *spans) for pose, spans in enumerate(beats))
+                 + time.show('<use href="#dragon"/>', *quiet) + time.show('<use href="#roar"/>', *roaring))
+        out.append((4, time.zoom(shape, keys)))
+        rings = lambda t, size, y=cy, order=3: out.append((order, time.grow('<use href="#shock"/>', t, t + .38, cx, y, .3, size, 9)))
+        for t, size in ((fly + .76, 5), (fly + .84, 3.6), (fly + .92, 2.4), (wake + .04, 5), (wake + .1, 3.6), (wake + .5, 4)):
+            rings(t, size)
+        self.jolts += [(fly + .78, 8), (wake + .04, 7), (wake + .5, 4)]
 
-        rng = random.Random(17)
-        for n in range(44):  # streaks rush past
-            angle, t = rng.uniform(0, 360), start + .1 + n * .03
-            streak = time.move(f'<rect x="0" y="0" width="{rng.randint(16, 60)}" height="{1 + n % 3}" fill="{("#FFFFFF", *self.power[1:])[n % 3]}"/>', t, t + .3, 260, 0, 9)
-            out.append((1, f'<g transform="translate(125 139) rotate({angle:.0f}) translate(24 0)">{streak}</g>'))
-        keys = [(0, 125, 96, .06, 0), (.16, 104, 90, .16, -8), (.36, 54, 104, .42, -20), (.6, 150, 188, .85, 16), (.82, 132, 128, 1.45, 4), (.92, 125, 130, 1.36, 0), (1.22, 125, 132, 1.5, 0), (1.32, 125, 126, 1.42, 7)]
-        for late, opacity in ((.12, .22), (.06, .42), (0, 1)):
-            places = [(start + t + (late if t < 1.2 else 0), x, y, size, turn) for t, x, y, size, turn in keys]
-            out.append((2, f'<g opacity="{opacity}">{time.zoom(flying, places)}</g>'))
-        landed = '<use href="#light2"/>'
-        for opacity, first, last in ((1, 0, .8), (.5, .8, .86), (.2, .86, .92)):
-            places = [(slash + first, 125 - first * 5, 138 + first * 5, 1.52, -9), (slash + last, 125 - last * 5, 138 + last * 5, 1.52, -9)]
-            out.append((2, f'<g opacity="{opacity}">{time.zoom(landed, places)}</g>'))
-        for n in range(3):  # it spreads its wings
-            t, ring = start + .9 + n * .07, Canvas(100, 100)
-            for thick, color in ((3, self.power[1]), (1, "#FFFFFF")):
-                stroke(ring, [(50 + 44 * math.cos(a * math.tau / 60), 50 + 44 * math.sin(a * math.tau / 60)) for a in range(61)], thick, color)
-            out.append((1, time.grow(f'<g transform="translate(-50 -50)">{ring.svg()}</g>', t, t + .34, 125, 139, .4, 4.6, 9)))
-        # it raises the blade, a glint, and one cut from corner to corner
-        glint = Canvas(60, 60)
-        for reach, color in ((26, self.power[1]), (16, "#FFFFFF")):
-            for dx, dy in ((1, 0), (0, 1)):
-                polygon(glint, [(30 - reach * dx - 1.5 * dy, 30 - reach * dy - 1.5 * dx), (30 + 2.5 * dy, 30 - 2.5 * dx), (30 + reach * dx + 1.5 * dy, 30 + reach * dy + 1.5 * dx), (30 - 2.5 * dy, 30 + 2.5 * dx)], color)
-        out.append((3, time.grow(f'<g transform="translate(-30 -30)">{glint.svg()}</g>', slash - .2, slash - .04, 238, 58, .2, 1.7, 5)))
-        a, b = (285, 5), (-35, 273)
-        length = math.dist(a, b)
-        along, away = ((b[0] - a[0]) / length, (b[1] - a[1]) / length), ((b[1] - a[1]) / length, -(b[0] - a[0]) / length)  # `away` points down and right
-        point = lambda share, off: (a[0] + (b[0] - a[0]) * share + away[0] * off, a[1] + (b[1] - a[1]) * share + away[1] * off)
-        for first, last, reach, fat in ((0, .05, .55, 1), (.05, .12, 1, 1), (.12, .18, 1, .6), (.18, .24, 1, .25)):
+        # it draws breath: light runs into its mouth
+        for n in range(26):
+            angle, far, t = n * 2.4, rng.randint(90, 170), fire - .56 + n % 9 * .035
+            x, y = round(math.cos(angle) * far), round(math.sin(angle) * far)
+            out.append((5, time.move(f'<rect x="{cx + x}" y="{70 + y}" width="{2 + n % 3}" height="{2 + n % 3}" fill="{("#FFFFFF", *self.power[1:])[n % 3]}"/>', t, t + .26, -x, -y, 8)))
+        out.append((0, time.show(page("#05031A", .45), (fire - .5, fire))))
+        for size, color in ((1.9, self.power[2]), (1.5, self.power[1]), (1, "#FFFFFF")):
+            out.append((5, time.grow(f'<use href="#disc" fill="{color}"/>', fire - .44, fire, cx, 70, .1, size, 7)))
+
+        # white fire: a torrent from the mouth, and a burning edge that runs over the page
+        for frame in range(3):
             c = Canvas(WIDTH, tall)
-            for size, color in ((1, self.power[2]), (.78, self.power[1]), (.5, "#FFFFFF")):
-                steps = [reach * k / 30 for k in range(31)]
-                polygon(c, [point(k, 58 * math.sin(math.pi * k)) for k in steps] + [point(k, (58 - 50 * size * fat) * math.sin(math.pi * k)) for k in reversed(steps)], color)
-            out.append((3, time.show(c.svg(), (slash + first, slash + last))))
-        line = lambda wide, color: f'<path d="M{a[0]} {a[1]}L{b[0]} {b[1]}" stroke="{color}" stroke-width="{wide}"/>'
-        out.append((3, time.show(f'<rect y="-5" width="{WIDTH}" height="{tall + 10}" fill="#FFFFFF" fill-opacity=".85"/>', (slash + .05, slash + .1))))
-        ray = lambda wide: line(wide + 4, self.power[2]) + line(wide + 2, self.power[1]) + line(wide, "#FFFFFF")
-        beats = [(.1, .2, 6, 0), (.2, .3, 3, 0)] + [(.3 + k * .05, .35 + k * .05, 1 + k // 4, (-1) ** k * (1 + k // 5)) for k in range(12)] + [(.9, opened - slash, 1, 0)]
-        for first, last, wide, off in beats:  # the cut hums, louder and louder, then holds its breath
-            out.append((3, time.show(f'<g transform="translate({away[0] * off:.1f} {away[1] * off:.1f})">{ray(wide)}</g>', (slash + first, slash + last))))
-        cracks = []
-        for n in range(15):
-            x, y = point(.12 + n * .054 + rng.uniform(-.02, .02), 0)
-            side, path = (-1) ** n, [(x, y)]
-            for _ in range(rng.randint(3, 5)):
-                x, y = x + away[0] * side * rng.randint(9, 20) + along[0] * rng.randint(-15, 15), y + away[1] * side * rng.randint(9, 20) + along[1] * rng.randint(-15, 15)
-                path.append((x, y))
-            cracks.append(path)
-        for first, last, share in ((.42, .56, .3), (.56, .7, .6), (.7, opened - slash, 1)):
-            c = Canvas(WIDTH, tall)
-            for thick, color in ((4, self.power[2]), (2, self.power[1]), (1, "#FFFFFF")):
-                for path in cracks:
-                    stroke(c, path[:max(2, round(len(path) * share))], thick, color, 1)
-            out.append((3, time.show(c.svg(), (slash + first, slash + last))))
-        # the darkness comes apart along the cut, and the world is behind it
-        for side in (-1, 1):
-            far = [(x + along[0] * more + away[0] * side * deep, y + along[1] * more + away[1] * side * deep) for (x, y), more, deep in ((a, -300, 0), (b, 300, 0), (b, 300, 600), (a, -300, 600))]
-            half = (f'<path fill="#020208" d="M{"L".join(f"{x:.0f} {y:.0f}" for x, y in far)}z"/>'
-                    + "".join(f'<path d="M{far[0][0]:.0f} {far[0][1]:.0f}L{far[1][0]:.0f} {far[1][1]:.0f}" stroke="{color}" stroke-width="{wide}"/>' for wide, color in ((12, self.power[2]), (8, self.power[1]), (4, "#FFFFFF"))))
-            out.append((2, time.path(half, [(opened + late, away[0] * side * gap, away[1] * side * gap) for late, gap in ((0, 4), (.04, 24), (.1, 30), (.18, 33), (.26, 62), (.36, 122), (.48, 215))])))
-        for opacity, first, last in ((1, -.02, .13), (.8, .13, .2), (.55, .2, .27), (.3, .27, .34), (.12, .34, .42)):  # light floods out before the world is seen
-            out.append((1, time.show(f'<rect y="-5" width="{WIDTH}" height="{tall + 10}" fill="{"#FFFFFF" if opacity > .6 else self.power[0]}" fill-opacity="{opacity}"/>', (opened + first, opened + last))))
-        # light leaks through the cracks, then blazes out of the gap on both sides
-        def blaze(reach, fat, seed):
-            lots, body = random.Random(seed), []
-            for k in range(30):
-                x, y = point(.06 + k * .03, 0)
-                side = (-1) ** k
-                angle = math.atan2(away[1] * side, away[0] * side) + lots.uniform(-.55, .55)
-                long, wide = reach * lots.uniform(.6, 1.1), fat * lots.uniform(.02, .075)
-                tip = lambda a: f"{x + long * math.cos(a):.0f} {y + long * math.sin(a):.0f}"
-                body.append(f'<path d="M{x - along[0] * 3:.0f} {y - along[1] * 3:.0f}L{tip(angle - wide)}L{tip(angle + wide)}L{x + along[0] * 3:.0f} {y + along[1] * 3:.0f}z" fill="{("#FFFFFF", self.power[0], self.power[1])[k % 3]}" opacity="{(.85, .7, .6)[k % 3]}"/>')
-            return "".join(body)
-        for n, (first, last, reach, fat) in enumerate(((-.34, -.27, 60, .5), (-.27, -.2, 90, .5), (-.2, -.13, 130, .6), (-.13, -.06, 180, .7), (-.06, 0, 250, .8))):
-            out.append((3, time.show(f'<g opacity=".55">{blaze(reach, fat, n)}</g>', (opened + first, opened + last))))
-        for n, (first, last, opacity) in enumerate(((0, .07, 1), (.07, .14, 1), (.14, .21, 1), (.21, .28, .9), (.28, .36, .75), (.36, .44, .55), (.44, .52, .35), (.52, .6, .18))):
-            out.append((3, time.show(f'<g opacity="{opacity}">{blaze(420, 1.5 - n * .1, 20 + n)}</g>', (opened + first, opened + last))))
-        middle, slope = point(.5, 0), math.degrees(math.atan2(along[1], along[0]))
-        out.append((0, '<radialGradient id="glare"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".3" stop-color="#FFFFFF" stop-opacity=".95"/>'
-                       f'<stop offset=".6" stop-color="{self.power[1]}" stop-opacity=".55"/><stop offset="1" stop-color="{self.power[2]}" stop-opacity="0"/></radialGradient>'))
-        for flat, keys in ((.16, ((-.3, .2), (-.02, .7), (.05, 1.5), (.16, 1.35), (.4, 1.2), (.62, .1))), (.75, ((0, .1), (.07, 1.1), (.18, 1), (.4, .7), (.58, .05)))):
-            glow = f'<g transform="rotate({slope:.1f}) scale(1 {flat})"><circle r="170" fill="url(#glare)"/></g>'
-            out.append((3, time.zoom(glow, [(opened + late, round(middle[0]), round(middle[1]), size, 0) for late, size in keys])))
-        self.quarry()
-        for n in range(44):  # rock and darkness fly apart in every direction, some straight at the viewer; nothing falls
-            t, big = opened + n % 6 * .012, n < 7
-            x, y = point(.12 + (n * .618) % 1 * .76, 0)
-            angle, reach, spin = n * 2.4 + rng.uniform(-.3, .3), rng.randint(250, 420), rng.choice((-1, 1)) * (rng.randint(30, 80) if big else rng.randint(120, 420))
-            near, keys = rng.choice((1.2, 1.9)) if big else rng.choice((.2, .6, 1.3, 2.4)), []
-            for k in range(9):
-                late = k * .1
-                far = .74 * (1 - math.exp(-late * 6.5)) + .4 * late
-                keys.append((t + late, round(x + math.cos(angle) * reach * far), round(y + math.sin(angle) * reach * far), round(.55 + near * far, 2), round(spin * far)))
-            out.append((4, time.zoom(self.slab(rng, rng.randint(26, 34)) if big else f'<use href="#rock{n % 5}"/>', keys)))
-        for n in range(26):  # splinters of light fly out of the gap
-            x, y = point(rng.uniform(.08, .92), 0)
-            side, t, fly, size = rng.choice((-1, 1)), opened + rng.random() * .3, rng.randint(40, 120), rng.randint(2, 5)
-            out.append((3, time.move(f'<rect x="{x:.0f}" y="{y:.0f}" width="{size}" height="{size}" fill="{("#FFFFFF", self.power[1])[n % 2]}"/>', t, t + .45, round(away[0] * side * fly), round(away[1] * side * fly), 10)))
-        self.jolts += [(slash + .02, 5), (opened, 11)]
-        healed = self.collapse(opened, a, b, along, away)
-        self.length = healed - at
-        return self.everyone(healed + .08)
+            for spread, color in ((1.25, self.power[2]), (1, self.power[1]), (.74, "#FFFFFF")):
+                left, right = [], []
+                for k in range(15):
+                    y, wide = 92 + k * 13.5, (7 + k ** 1.3 * 2.2) * spread
+                    left.append((cx - wide - (rng.uniform(0, 5 + k * 1.6) if k else 0), y))
+                    right.append((cx + wide + (rng.uniform(0, 5 + k * 1.6) if k else 0), y))
+                polygon(c, left + right[::-1], color)
+            out.append((0, f'<defs><g id="breath{frame}">{c.svg()}</g></defs>'))
+            spans = [(fire + k * .07, fire + (k + 1) * .07) for k in range(24) if k % 3 == frame]
+            out.append((5, time.show(f'<use href="#breath{frame}"/>', *[span for span in spans if span[1] <= fire + 1.5])))
+        burn = []
+        for frame in range(2):
+            c = Canvas(240, 240)
+            bumps = [(rng.uniform(0, math.tau), k, rng.uniform(.02, .06)) for k in (3, 5, 8, 13)]
+            teeth = [rng.uniform(-.045, .09) if k % 2 else 0 for k in range(72)]
+            for grow, color in ((1.13, INK), (1.07, "#3A1C66"), (1.03, self.power[2]), (.98, self.power[1]), (.93, self.power[0])):
+                polygon(c, [(120 + math.cos(a) * r, 120 + math.sin(a) * r) for k in range(72) for a in (k * math.tau / 72,) for r in (96 * (grow + teeth[k] + sum(size * math.sin(a * many + turn) for turn, many, size in bumps)),)], color)
+            burn.append(f'<g class="{"ab"[frame]} fast"><g transform="translate(-120 -120)">{c.svg()}</g></g>')
+        keys = [(fire + .04, cx, 230, .05, 0), (fire + .3, cx, 226, .62, 14), (fire + .7, cx, 206, 1.05, 30), (fire + 1.1, cx, 170, 1.55, 46), (fire + 1.5, cx, cy, 2.5, 70), (ticks[0], cx, cy, 2.5, 70)]
+        for tick, size, turn in zip(ticks, (1.3, .9, .5), (40, 15, -10)):  # every count takes some of it back
+            keys += [(tick + .1, cx, cy, size, turn), (tick + .2, cx, cy, size * 1.05, turn), (tick + .48, cx, cy, size * 1.09, turn + 4)]
+        keys += [(ticks[3] + .1, cx, cy, .3, -30), (ticks[3] + .4, cx, cy, .02, -60)]
+        out.append((1, time.zoom("".join(burn), keys)))
+        for opacity, first, last in ((.3, fire + 1.24, fire + 1.34), (.65, fire + 1.34, fire + 1.44), (1, fire + 1.44, ticks[0] + .02)):
+            out.append((1, time.show(page(self.power[0], opacity), (first, last))))
+        self.jolts += [(fire, 9), (fire + .28, 6), (fire + .56, 5), (fire + .84, 6), (fire + 1.12, 8), (fire + 1.4, 6)]
+        for n in range(60):  # burning scraps of the page fly up
+            t, x, y = fire + .1 + n * .028, rng.randint(4, 246), rng.randint(120, 276)
+            size, color = rng.randint(3, 8), ("#181B4A", "#232766", "#F3EEDC", self.power[2], INK)[n % 5]
+            scrap = f'<path d="M0 0L{size} {-size // 3}L{size + 1} {size // 2}L{size // 3} {size}z" fill="{color}"/><path d="M0 0L{size} {-size // 3}" stroke="{self.power[1]}"/>'
+            out.append((3, time.zoom(scrap, [(t, x, y, 1, 0), (t + .4, x + rng.randint(-24, 24), y - 60, 1.3, rng.randint(-200, 200)), (t + .95, x + rng.randint(-50, 50), y - 170, .4, rng.randint(-400, 400))])))
+        for n in range(30):  # then only ash
+            t, x, y = fire + 1.5 + n * .045, rng.randint(0, 246), rng.randint(-10, 200)
+            out.append((3, time.move(f'<rect x="{x}" y="{y}" width="{1 + n % 3}" height="{1 + n % 2}" fill="{("#8F86B8", "#C4BCE0", "#4A4270")[n % 3]}"/>', t, t + 1.1, rng.randint(-14, 14), 70, 14)))
 
-    def collapse(self, opened, a, b, along, away):
-        """The cut went through the page itself: it cracks and breaks apart. A clock counts to zero and turns it all back."""
-        time, out, tall, rng = self.time, self.outside, 278, random.Random(12)
-        burst, clock = opened + 1, opened + 1.42
-        ticks = [clock + .34 + n * .5 for n in range(4)]  # 3, 2, 1, 0
-        healed = ticks[3] + .3
-        middle, slope = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), math.degrees(math.atan2(along[1], along[0]))
-        coins = "".join(f'<use href="#k0" x="{x}" y="{y}"/>' for x, y in self.coins)
-        slots = "".join(f'<use href="#slot{n}"/>' for n in range(4))
-        out.append((0, f'<defs><g id="whole"><g clip-path="url(#stage)">{self.view(0)}{coins}{slots}</g><use href="#panels"/></g></defs>'))
-        out.append((0, time.show('<use href="#whole"/>', (opened - .02, burst))))
+        # the clock slams shut around it, ring by ring, and chains run from the hours to the dragon
+        for n, (lock, step) in enumerate(((.14, -30), (.28, 72), (.42, -120))):
+            keys = [(clock, cx, cy, 6, -step * 3), (clock + lock, cx, cy, 1.62, 0), (clock + lock + .06, cx, cy, 1.7, 0), (clock + lock + .12, cx, cy, 1.62, 0)]
+            for k, tick in enumerate(ticks):
+                size = (1.5, 1.36, 1.22, 1.1)[k]
+                keys += [(tick, cx, cy, (1.62, 1.5, 1.36, 1.22)[k], step * k), (tick + .1, cx, cy, size, step * (k + 1))]
+            keys += [(t, x, y, size, step * 4 + turn) for t, x, y, size, turn in whirl(.8, .1, (2, -2, 3)[n])]
+            out.append((2, time.zoom(f'<use href="#wheel{n}"/>', keys)))
+            self.jolts.append((clock + lock, 5 + n))
+            rings(clock + lock, 4)
+        link = "".join(f'<rect x="{-104 + k * 9}" y="{-2 if k % 2 else -1}" width="8" height="{4 if k % 2 else 2}" fill="{"#FFFFFF" if k % 2 else self.power[1]}" stroke="{INK}" stroke-width="1"/>' for k in range(10))
+        out.append((0, f'<defs><g id="chain">{link}</g></defs>'))
+        for k in range(8):
+            angle, t = 22.5 + k * 45, clock + .46 + k % 4 * .05
+            chain = time.move('<g transform="translate(-60 0)"><use href="#chain"/></g>', t, t + .1, 60, 0, 5, hold=ticks[3] - t)
+            out.append((5, f'<g transform="translate({cx} {cy}) rotate({angle:g})">{chain}</g>'))
+        for value, first, last in zip("3210", ticks, ticks[1:] + [ticks[3] + .42]):
+            out.append((6, time.zoom(f'<use href="#count{value}"/>', [(first - .06, cx, cy + 6, 5, 0), (first + .03, cx, cy + 40, .9, 0), (first + .07, cx, cy + 40, 1.15, 0), (last - .06, cx, cy + 40, 1.2, 0)])))
+            rings(first, 3.4, order=5)
+            self.jolts.append((first, 5))
 
-        # a net of cracks along the cut; the pieces are what lies between them
-        def spot(share, off):
-            return a[0] + (b[0] - a[0]) * share + away[0] * off, a[1] + (b[1] - a[1]) * share + away[1] * off
-        edges = {}
-
-        def edge(p, q):
-            """A ragged line, the same one for the pieces on both sides."""
-            if (q, p) in edges:
-                return edges[q, p][::-1]
-            if (p, q) not in edges:
-                long = math.dist(p, q)
-                side, parts = ((p[1] - q[1]) / long, (q[0] - p[0]) / long), max(2, min(6, round(long / 16)))
-                edges[p, q] = [p] + [(p[0] + (q[0] - p[0]) * k / parts + side[0] * bend, p[1] + (q[1] - p[1]) * k / parts + side[1] * bend) for k in range(1, parts) for bend in (rng.uniform(-5, 5),)] + [q]
-            return edges[p, q]
-
-        def inside(shape):
-            """The part of a piece that is on the page."""
-            for axis, limit, sign in ((0, 0, 1), (0, WIDTH, -1), (1, 0, 1), (1, tall, -1)):
-                kept = []
-                for p, q in zip(shape, shape[1:] + shape[:1]):
-                    here, there = (p[axis] - limit) * sign >= 0, (q[axis] - limit) * sign >= 0
-                    if here:
-                        kept.append(p)
-                    if here != there:
-                        share = (limit - p[axis]) / (q[axis] - p[axis])
-                        kept.append((p[0] + (q[0] - p[0]) * share, p[1] + (q[1] - p[1]) * share))
-                shape = kept
-                if len(shape) < 3:
-                    return []
-            return shape
-        seam = [spot(share, 0) for share in (0, .24, .4, .55, .72, 1)]
-        pieces = []
-        for side in (-1, 1):
-            near = [spot(share + rng.uniform(-.03, .03), side * (62 + rng.uniform(-14, 14))) for share in (-.05, .22, .4, .58, .76, 1.05)]
-            far = [spot(share, side * 260) for share in (-.3, .3, .5, .7, 1.3)]
-            for n in range(5):
-                corners = seam[n], seam[n + 1], near[n + 1], near[n]
-                if n in (1, 3):
-                    pieces += [(side, (corners[0], corners[1], corners[2])), (side, (corners[0], corners[2], corners[3]))]
-                else:
-                    pieces.append((side, corners))
-            pieces += [(side, (near[0], near[1], far[1], far[0])), (side, (near[1], near[2], near[3], far[2], far[1])), (side, (near[3], near[4], far[3], far[2])), (side, (near[4], near[5], far[4], far[3]))]
-        shapes = []
-        for side, corners in pieces:
-            shape = inside([p for one, two in zip(corners, corners[1:] + corners[:1]) for p in edge(one, two)[:-1]])
-            if shape:
-                shapes.append((side, shape))
-
-        # the cracks spread in three blows, and close again the other way round
-        seams, webs = [], []
-        for path in edges.values():
-            reach = min(abs((x - a[0]) * away[0] + (y - a[1]) * away[1]) for x, y in (path[0], path[-1]))
-            level = max(abs((x - a[0]) * away[0] + (y - a[1]) * away[1]) for x, y in (path[0], path[-1]))
-            seams.append((0 if level < 1 else 1 if reach < 1 else 2, path))
-            for x, y in path[1:-1]:
-                if rng.random() < .55:
-                    webs.append([(x, y), (x + rng.randint(-13, 13), y + rng.randint(-13, 13)), (x + rng.randint(-26, 26), y + rng.randint(-26, 26))])
-        for stage in range(3):
-            line = lambda path: "M" + "L".join(f"{x:.0f} {y:.0f}" for x, y in path)
-            body = ""
-            for grow, color in ((3, INK), (1.4, self.power[1]), (0, "#FFFFFF")):
-                for level in range(stage + 1):
-                    body += f'<path d="{"".join(line(path) for when, path in seams if when == level)}" stroke-width="{1.6 + (stage > level) + grow}" stroke="{color}"/>'
-                body += f'<path d="{"".join(line(path) for path in webs[:(0, len(webs) // 3, len(webs))[stage]])}" stroke-width="{1 + grow / 2}" stroke="{color}"/>'
-            out.append((0, f'<defs><g id="crack{stage}" fill="none">{body}</g></defs>'))
-        for stage, (first, last) in enumerate(((.34, .56), (.56, .78), (.78, 1))):
-            out.append((0, time.show(f'<use href="#crack{stage}"/>', (opened + first, opened + last))))
-            self.jolts.append((opened + first, 5 + stage * 2))
-            out.append((0, time.show(f'<rect width="{WIDTH}" height="{tall}" fill="{self.power[1]}" opacity=".35"/>', (opened + first, opened + first + .05))))
-
-        # nothing is behind the page, only the light of the cut
-        stars = "".join(f'<rect x="{rng.randrange(WIDTH)}" y="{rng.randrange(tall)}" width="{1 + n % 5 // 4}" height="{1 + n % 5 // 4}" fill="{("#FFFFFF", *self.power[1:])[n % 3]}"/>' for n in range(90))
-        out.append((0, time.show(f'<rect y="-5" width="{WIDTH}" height="{tall + 10}" fill="#04030C"/>{stars}', (burst, healed))))
-        out.append((0, f'<radialGradient id="ember"><stop offset="0" stop-color="{self.power[1]}"/><stop offset=".45" stop-color="{self.power[2]}" stop-opacity=".85"/><stop offset="1" stop-color="{self.power[2]}" stop-opacity="0"/></radialGradient>'))
-        glow = f'<g transform="rotate({slope:.1f}) scale(1 .3)"><circle r="170" fill="url(#ember)"/></g>'
-        out.append((0, time.zoom(glow, [(t, round(middle[0]), round(middle[1]), size, 0) for t, size in ((burst, .6), (burst + .12, 1.8), (burst + .5, 1.15), (ticks[1], 1.3), (ticks[2], 1.1), (ticks[3], .9), (healed, .1))])))
-
-        # how far everything is from home: it bursts, floats, and every count pulls it back a step
-        drift = [(burst, 0), (burst + .08, .62), (burst + .24, .9), (ticks[0], 1.06)]
-        for tick, share in zip(ticks[1:], (.72, .4, .16)):
-            drift += [(tick + .09, share), (tick + .2, share + .05)]
-        drift += [(ticks[3] + .22, .24), (healed, 0)]
-        for n, (side, shape) in enumerate(sorted(shapes, key=lambda item: -abs((item[1][0][0] - a[0]) * away[0] + (item[1][0][1] - a[1]) * away[1]))):
-            mx, my = sum(x for x, _ in shape) / len(shape), sum(y for _, y in shape) / len(shape)
-            d = "M" + "L".join(f"{x:.1f} {y:.1f}" for x, y in shape) + "z"
-            thick = "".join(f'<path transform="translate({k} {k * 1.4:.1f})" d="{d}" fill="{color}"/>' for k, color in ((5, self.power[2]), (4, "#1B1140"), (2, "#2C1D66")))  # it is a slab, not paper
-            body = (f'<clipPath id="part{n}"><path d="{d}"/></clipPath><g transform="translate({-mx:.1f} {-my:.1f})">{thick}<g clip-path="url(#part{n})"><use href="#whole"/></g>'
-                    f'<path d="{d}" fill="{self.power[1]}" fill-opacity="{n % 3 * .07:.2f}" stroke="{self.power[0]}" stroke-width="1.4"/></g>')
-            fx, fy = (mx - middle[0]) * .3 + away[0] * side * rng.randint(16, 34), (my - middle[1]) * .3 + away[1] * side * rng.randint(16, 34)
-            spin, size = rng.choice((-1, 1)) * rng.randint(9, 26), rng.uniform(-.06, .16)
-            out.append((0, time.zoom(body, [(t, round(mx + fx * share, 1), round(my + fy * share, 1), round(1 + size * share, 3), round(spin * share, 1)) for t, share in drift])))
-        for n in range(22):  # chips float between the pieces and go home with them
-            x, y = spot(.1 + n * .037, 0)
-            angle, far, spin = n * 2.4, rng.randint(40, 165), rng.choice((-1, 1)) * rng.randint(90, 260)
-            chip = f'<use href="#rock{2 + n % 3}"/>' if n % 2 else f'<path d="M-5 0L2 -3L6 1L0 4z" fill="{("#FFFFFF", *self.power[:2])[n % 3]}"/>'
-            out.append((1, time.zoom(chip, [(t, round(x + math.cos(angle) * far * share), round(y + math.sin(angle) * far * share), round(.5 + share * .6, 2), round(spin * share)) for t, share in drift])))
-        for size, t in ((5, burst), (3.4, burst + .08), (2.6, ticks[0]), (2.6, ticks[1]), (2.6, ticks[2]), (3.2, ticks[3]), (6, healed), (4.4, healed + .08), (3, healed + .16)):
-            out.append((5, time.grow('<use href="#shock"/>', t, t + .38, round(middle[0]), round(middle[1]), .3, size, 9)))
-        self.jolts += [(burst, 11)] + [(t, 4) for t in ticks[:3]] + [(ticks[3], 6), (healed, 10)]
-
-        # the clock runs backwards, one jerk for every count, and falls into itself at zero
-        cx, cy = round(middle[0]), round(middle[1])
-        for n, step in enumerate((-30, 72, -120)):
-            keys = [(clock, cx, cy, 4.4, -step * 3), (ticks[0] - .1, cx, cy, 1.3, 0), (ticks[0], cx, cy, 1.24, 0)]
-            for k, tick in enumerate(ticks[1:], 1):
-                keys += [(tick, cx, cy, 1.24, step * (k - 1)), (tick + .1, cx, cy, 1.3, round(step * (k + .12))), (tick + .18, cx, cy, 1.24, step * k)]
-            keys += [(healed - .1, cx, cy, 1.34, step * 3), (healed + .1, cx, cy, .04, step * 9)]
-            out.append((5, time.zoom(f'<use href="#wheel{n}"/>', keys)))
-        for k in range(12):  # the hours go out, from twelve back to one
-            angle = k * math.tau / 12
-            t = ticks[0] + (ticks[3] - ticks[0]) * ((12 - k) % 12 + 1) / 12
-            body = "".join(f'<path d="M0 {-7 * s:.1f}L{4 * s:.1f} 0L0 {7 * s:.1f}L{-4 * s:.1f} 0z" fill="{color}"/>' for s, color in ((1.7, self.power[1]), (1, "#FFFFFF")))
-            out.append((5, time.show(f'<g transform="translate({cx + 82 * math.sin(angle):.1f} {cy - 82 * math.cos(angle):.1f}) rotate({k * 30})">{body}</g>', (ticks[0] - .08, t))))
-        for reach, wide, color, turns in ((50, 6, self.power[1], -540), (72, 4, "#FFFFFF", -2160)):
-            hand = f'<path d="M{cx - wide - 2} {cy}L{cx} {cy - reach - 5}L{cx + wide + 2} {cy}L{cx} {cy + 19}z" fill="{INK}"/><path d="M{cx - wide} {cy}L{cx} {cy - reach}L{cx + wide} {cy}L{cx} {cy + 15}z" fill="{color}"/>'
-            for late, opacity in ((.06, .25), (.03, .45), (0, 1)):
-                out.append((5, f'<g opacity="{opacity}">{time.turn(hand, ticks[0] - .08 + late, ticks[3] + late, 0, turns, cx, cy, 60)}</g>'))
-            out.append((5, time.show(hand, (ticks[3], healed - .06))))
-        for value, first, last in zip("3210", ticks, ticks[1:] + [healed - .04]):
-            out.append((6, time.zoom(f'<use href="#count{value}"/>', [(first - .06, cx, cy, 4.6, 0), (first + .03, cx, cy, 1.25, 0), (first + .07, cx, cy, 1.45, 0), (last - .06, cx, cy, 1.5, 0)])))
+        # the seal turns into a whirl that carries the dragon home; there it comes out small again
+        c = Canvas(120, 120)
+        for thick, color in ((7, self.power[2]), (4, self.power[1]), (1.5, "#FFFFFF")):
+            for arm in range(3):
+                stroke(c, [(60 + math.cos(arm * math.tau / 3 + k * .2) * (4 + k * 2.6), 60 + math.sin(arm * math.tau / 3 + k * .2) * (4 + k * 2.6)) for k in range(20)], thick, color, .5)
+        out.append((0, f'<defs><g id="whirl"><g transform="translate(-60 -60)">{c.svg()}</g></g></defs>'))
+        out.append((2, time.zoom('<use href="#whirl"/>', [(ticks[3], cx, cy, .1, -400), *whirl(2.1, .75, 5)])))
+        for n, (t, x, y, share) in enumerate(track[1:-1]):  # what it leaves behind
+            for late, size in ((0, 5), (.12, 3), (.24, 1.5)):
+                wide = round(size * (1.2 - share * .6), 1)
+                out.append((1, time.show(f'<rect x="{x - wide}" y="{y - wide}" width="{2 * wide}" height="{2 * wide}" fill="{("#FFFFFF", *self.power[1:])[n % 3]}"/>', (t + late + .03, t + late + .15))))
+        self.jolts += [(ticks[3] + .22, 5), (ticks[3] + .7, 4), (ticks[3] + 1.1, 5)]
+        self.away.append((healed, healed + .36))
+        born = f'<g transform="translate({-home[0]} {-home[1]})"><use href="#hero"/></g>'
+        out.append((7, time.zoom(born, [(healed, *home, .07, -540), (healed + .2, *home, 1.2, 0), (healed + .28, *home, .94, 0), (healed + .36, *home, 1, 0)])))
+        for size, t in ((6.5, healed), (4.6, healed + .08), (3, healed + .16)):
+            out.append((5, time.grow('<use href="#shock"/>', t, t + .38, *home, .3, size, 9)))
         for opacity, first, last in ((1, -.01, .06), (.6, .06, .11), (.3, .11, .17), (.12, .17, .24)):
-            out.append((6, time.show(f'<rect y="-5" width="{WIDTH}" height="{tall + 10}" fill="{"#FFFFFF" if opacity > .5 else self.power[0]}" fill-opacity="{opacity}"/>', (healed + first, healed + last))))
-        for stage, first, last in ((2, .06, .2), (1, .2, .34), (0, .34, .48)):
-            out.append((4, time.show(f'<use href="#crack{stage}"/>', (healed + first, healed + last))))
-        return healed
+            out.append((6, time.show(page("#FFFFFF" if opacity > .5 else self.power[0], opacity), (healed + first, healed + last))))
+        self.jolts.append((healed, 10))
+        return self.everyone(healed + .08)

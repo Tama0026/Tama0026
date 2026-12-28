@@ -3,15 +3,16 @@ flies into the purse before the slimes return. Damage and gold grow with the lev
 import math
 import random
 
+import dragon
 from book import BOOK, ICONS, KNIFE, MOTES
 from pixels import INK, Canvas
 from shapes import HEIGHT, WIDTH, burst, disc, picture
 from ultimates import Fight
 
-ROUND, FINALE, REWIND = 5.4, 11.0, 3.4  # seconds for a skill, for the ultimate, and for Zero Light's clock to undo the damage
+ROUND, FINALE, REWIND = 5.4, 11.0, 5.7  # seconds for a skill, for the ultimate, and for Zero Light's clock to undo the damage
 # light, middle, dark: the power of each title
 POWER = (("#FFFFFF", "#C9C2D8", "#7D7494"), ("#F0D8FF", "#B45AF2", "#5E3796"), ("#E8FFF2", "#5DFFB0", "#1F8A66"), ("#FFFFFF", "#7FE3FF", "#3E7AC0"),
-         ("#FFE59A", "#A184E8", "#5E43A8"), ("#FFF6CF", "#FFB03C", "#E8502C"), ("#FFE3C4", "#FF4A4A", "#8E1A2C"), ("#FFFFFF", "#B9A8FF", "#5A3FD0"))
+         ("#FFE59A", "#A184E8", "#5E43A8"), ("#FFF6CF", "#FFB03C", "#E8502C"), ("#FFE3C4", "#FF4A4A", "#8E1A2C"), ("#FFFFFF", "#CF8CFF", "#7F2BD9"))
 STYLE = f"""
 .f{{animation:f 1.2s step-end infinite}}@keyframes f{{0%{{opacity:1}}25%{{opacity:0}}}}
 .c{{animation:c .9s step-end infinite}}@keyframes c{{0%{{opacity:1}}25%{{opacity:0}}}}
@@ -162,6 +163,9 @@ def battle(look, tier, ground, coins, slimes, slime, coin_colors, stats, flare, 
     seconds = 3 * ROUND + FINALE + (REWIND if tier == 7 else 0)
     time, power, (rows, colors) = Timeline(seconds), POWER[tier], look
     x0, y0 = 250 - len(rows[0]), ground - len(rows)
+    flying = tier == 7  # the dragon hovers; it is much bigger than the others and has a picture of its own
+    if flying:
+        x0, y0, left, top = x0 - 21, y0 - 11, 153, ground - 92
     fight = Fight(time, power, look, x0, y0, ground, slimes, level, tier)
     fight.coins = coins
     shapes, palette = slime
@@ -179,8 +183,10 @@ def battle(look, tier, ground, coins, slimes, slime, coin_colors, stats, flare, 
     disc(round_disc, 10, 10, 9, "none")
     defs = "".join(f'<g id="{name}">{body}</g>' for name, body in (
         *((f"k{i}", sprite(face, 0, 0, coin_colors)) for i, face in enumerate(SPIN)), ("g", sprite(NUGGET, 0, 0, coin_colors)),
-        ("hero", lean.svg()), ("prey", sprite(shapes[0], 0, 0, palette)), ("flat", sprite(shapes[1], 0, 0, palette)),
+        ("hero", f'<use href="#beat1" x="{left}" y="{top}"/>' if flying else lean.svg()), ("prey", sprite(shapes[0], 0, 0, palette)), ("flat", sprite(shapes[1], 0, 0, palette)),
         ("disc", f'<g transform="translate(-10.5 -10.5)">{round_disc.svg()}</g>'.replace(' fill="none"', "")), ("knife", picture(KNIFE, power)), ("mote", picture(MOTES[tier], power))))
+    if flying:
+        defs = "".join(f'<g id="beat{pose}">{dragon.side(power, pose).svg()}</g>' for pose in range(3)) + defs
     defs += (f'<radialGradient id="edge" cx=".5" cy=".5" r=".75"><stop offset=".62" stop-color="{power[1]}" stop-opacity="0"/>'
              f'<stop offset=".85" stop-color="{power[1]}" stop-opacity=".28"/><stop offset="1" stop-color="{power[2]}" stop-opacity=".7"/></radialGradient>')
 
@@ -262,25 +268,33 @@ def battle(look, tier, ground, coins, slimes, slime, coin_colors, stats, flare, 
     striking = [(strike, strike + (.9 if n < 3 else 1.7)) for n, (_, strike) in enumerate(casts)]
     calm = [flutter(rows, phase) for phase in range(4)]
     rest = "".join(f'<g class="f" opacity="{int(i == 0)}" style="animation-delay:{-1.2 + i * .3:.1f}s">{sprite(pose, x0, y0, colors)}</g>' for i, pose in enumerate((calm[0], sunk(calm[1]), sunk(calm[2]), calm[3])))
-    low = sunk(rows)
-    glow = f'<g class="a fast">{aura(low, x0, y0, power, False)}</g><g class="b fast">{aura(low, x0, y0, power, True)}</g>'
+    low, gathering = sunk(rows), sprite(sunk(rows), x0, y0, colors)
+    if flying:  # up, level, down, level; the body rises when the wings come down
+        def hover(seconds):
+            return "".join(f'<g class="f" opacity="{int(i == 0)}" style="animation-duration:{seconds}s;animation-delay:{(i / 4 - 1) * seconds:.2f}s"><g transform="translate(0 {rise})"><use href="#beat{pose}" x="{left}" y="{top}"/></g></g>'
+                           for i, (pose, rise) in enumerate(((0, 2), (1, 0), (2, -3), (1, -1))))
+        rest, gathering = hover(.8), hover(.4)
+    outline = (["".join("x" if color else "." for color in row) for row in dragon.side(power, 1).grid], left, top) if flying else (low, x0, y0)
+    glow = f'<g class="a fast">{aura(*outline, power, False)}</g><g class="b fast">{aura(*outline, power, True)}</g>'
     eyes = Canvas(WIDTH, HEIGHT)
-    for x in (x0 + 12, x0 + 19):
+    level_of_eyes = top + 28 if flying else y0 + 10
+    for x in (left + 23,) if flying else (x0 + 12, x0 + 19):
         for reach, color in ((7, power[1]), (4, "#FFFFFF")):
-            eyes.rect(x - reach, y0 + 10, 2 * reach + 1, 1, color)
-            eyes.rect(x, y0 + 10 - reach // 2, 1, 2 * (reach // 2) + 1, color)
+            eyes.rect(x - reach, level_of_eyes, 2 * reach + 1, 1, color)
+            eyes.rect(x, level_of_eyes - reach // 2, 1, 2 * (reach // 2) + 1, color)
     lunge = "0%{transform:none}" + "".join(f"{time.at(a)}{{transform:translateX(-7px)}}{time.at(a + .5)}{{transform:translateX(-4px)}}{time.at(a + .8)}{{transform:none}}" for a, _ in striking)
     hero = [time.show(streams, (close[0], final)), time.show(motes, *charging, (full, full + .7)), time.show(glow, *charging, (full, full + .5)),
-            time.show(rest, *gaps(charging + striking + [(a, b) for a, b in fight.away if b > a], seconds)), time.show(sprite(low, x0, y0, colors), *charging),
+            time.show(rest, *gaps(charging + striking + [(a, b) for a, b in fight.away if b > a], seconds)), time.show(gathering, *charging),
             f'<g class="t" style="animation-name:{time.rule(lunge)}">{time.show("""<use href="#hero"/>""", *without(striking, fight.away))}</g>',
             time.show(eyes.svg(), (close[0] + .55, close[0] + .7), (close[0] + .8, close[0] + 1.25))]
     names = [time.show(number(BOOK[tier][n][1], 246, y0 - 5, power[0], "end"), (casts[n][0], casts[n][1] + 1)) for n in range(3)]
     names.append(time.rise(number(f"+{stats[0]} EXP", 220, y0 - 1, power[0]), full, full + 1.2))
 
     # the camera: shakes on impact, moves in for the ultimate
-    near = f"translate(-400px,{-2.6 * (y0 - 9):.0f}px) scale(2.6)"
+    look_at, height = (-122, top) if flying else (-400 / 2.6, y0 - 9)
+    near = f"translate({look_at * 2.6:.0f}px,{-2.6 * height:.0f}px) scale(2.6)"
     keys = [(0, "none", "step-end"), (close[0], "none", "cubic-bezier(.2,.8,.3,1)"), (close[0] + .35, near, "linear"),
-            (close[1], f"translate(-450px,{-2.8 * (y0 - 7):.0f}px) scale(2.8)", "cubic-bezier(.6,0,.9,.4)"), (close[1] + .2, "none", "step-end")]
+            (close[1], f"translate({look_at * 2.8 - (0 if flying else 19):.0f}px,{-2.8 * (height + 2):.0f}px) scale(2.8)", "cubic-bezier(.6,0,.9,.4)"), (close[1] + .2, "none", "step-end")]
     busy = -1
     for moment in sorted(fight.shakes):
         if moment > busy and not close[0] - .3 < moment < close[1] + .2:

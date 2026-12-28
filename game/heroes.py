@@ -123,19 +123,17 @@ LOOKS = (
     }),
     # Zero Light
     ([
-        "ab.....cdc............cdc..b..ba", "eab....cddcc........ccddc.bfbbae", "eeb....cddddc......cddddc.bfbbee", "eeab...cdddgdc.cc.cdddddc.bfbaee",
-        "eaeb....cdgddcchhccddddc.bfffbea", "beeab....cddchhhhhhcddc..bfffbeb", "beeaab....cdchhhhhhcdc...bfffbab", "beeeeb....bchhhhhhhhcb...bfffbeb",
-        "beaeeab..chbhhhhhhhhbhc..bfffbeb", "beeeeeac.chhfhhhhhhfhhc.cbfffbeb", "baeecccdcchhffhhhhffhhccbfffffbb", "beecdddddchhhhbhhbhhhhcdbfffffbb",
-        "aeecdddddchhhhhhhhhhhhcgbfffffba", "eeeecdddgdchhhhhhhhhhcgdbfffffbe", "beaecddgddchhhhhhhhhhcddbfffffbb", ".bbecdgddddchhhhhhhhcdddbfffffb.",
-        "...bacddddddcchhhhccddddbfffffb.", "....beccdddgccchhcccddddbfffffb.", ".....bbbcdccdddccgddccdcbfffffb.", "...bbaacdcddddbdgbddddcgbfffffb.",
-        "..baaaecgdddddbffbddddgdcbfffb..", "bbaeeeecdddddbffffbddgddcbfffbbb", "aaeeaeecdddddgbddbddgdddcbfffbaa", "beeeeeecddddgdbddbdgddddcbfffbeb",
-        ".beaeeacdddgddbddbgdddddcbfffbb.", ".beeeeecddgddddbbgddddddcbfffbb.", "baaeeaecdgddddddgddddddgcbfffbab", "beeeeebcgddddddgddddddgdcbfffbeb",
-        "baeebb.cddddddgddddddgdccccccccc", "aeeb...cdddddgddddddgdddc.bcbeea", "abb...cdddddgddddddgdddddc.c.bbe", "b.....cddddgddddddgddddddc.c...b",
-        "......cdddgddddddgddddddgc.c....", ".....cdddgddddddgddddddgddcc....", ".....cddgdddcddgdddcddgdddc.....", "....cddccdddcdgddddcdgdccddc....",
-        "....cdc.cddc.cdccdc.cddc.cdc....", ".....c...cdc.cdccdc.cdc...c.....",
-    ], {
-        "a": "#3A2C78", "b": "#8A6CFF", "c": "#D9CCFF", "d": "#07060F", "e": "#120E28", "f": "#FFFFFF", "g": "#141030", "h": "#030308",
-    }),
+        "...aa......................aa...", "..ba........................ab..", "..ba........................ab..", "..baa..........aa..........aab..",
+        "..bbaaa.......baab.......aaabb..", "...bbaaaaaccccbaabccccaaaaabb...", "a...bbbaacccdcbaabcdcccaabbb...a", "ba...bccdccdcccbbcccdccdccb...ab",
+        ".baa.eeccdccccccccccccdccee.aab.", "..bbcefeeccccdcddcdcccceefecbb..", "aabbaefffeeccddddddcceefffeabbaa", ".bbbaeegfffeeddddddeefffgeeabbb.",
+        "...bbceeeeeeddddddddeeeeeecbb...", ".aabcccccccddeeddeeddcccccccbaa.", "..bbcccccccddedhhdeddcccccccbb..", ".....ccccddddddhhddddddcccc.....",
+        ".....ceiiihiiiiiigiiihiiiec.....", ".....ceieeiieieeegieiieeiec.....", "......ceieeeieeggfgieeeiec......", "......ceeeeeeeeggggeeeeeec......",
+        "......ccieegeegffgeegeeicc......", ".......ciieeggffifggeeiic.......", ".......ccieeggffffggeeicc.......", ".......dciieegffffgeeiic........",
+        "......ddccieegffffgeeiccd.......", "......dddciiegfiifgeiicdd.......", ".....dddccciieffffeiiccddd......", ".....dd.cccciiiiiiiicchhdd.a....",
+        "......d.ccccccccccccchhhd.ccj...", ".......dcccccjjjbbbhhhhd...c....", ".......dcccccbbbdddhhhhd...cc...", ".......icicccjjjbbbhhhihi.cc....",
+        "........cccccbbbdddhhhhh..cc....", "........cccccjjjbbbhhhhh.ccc....", "........cccccc..cchhhhhhcccc....", "........ccccc....cchhhhhccc.....",
+        "..................cccccc........", "........i.i.i......i.i.i........",
+    ], {"a": "#A5A3B2", "b": "#4B4957", "c": "#2A2832", "d": "#403E4C", "e": "#050409", "f": "#CF8CFF", "g": "#7F2BD9", "h": "#191820", "i": "#ECEAF4", "j": "#767483"}),
 )
 
 
@@ -143,3 +141,12 @@ def portrait(rows, width, height, top=0):
     """The head and shoulders, for the small windows."""
     left = (WIDTH - width) // 2
     return [row[left:left + width] for row in rows[top:top + height]]
+
+
+def face(c, look, x, y, width, height, top=0):
+    """Paints the portrait into a window. The dragon's head is too big for the usual double size."""
+    rows, colors = look
+    if look is LOOKS[-1]:
+        c.sprite(rows[:height], x + (width - WIDTH) // 2, y, colors)
+    else:
+        c.sprite(portrait(rows, width // 2, height // 2, top), x, y, colors, 2)
