@@ -304,7 +304,7 @@ def panels(c, days, trophies, skills, today):
     window(c, 3, y, 121, 46)
     c.rect(9, y + 6, 38, 26, INK)
     c.rect(10, y + 7, 36, 24, "#8A56A8")
-    rows, colors = heroes.LOOKS[titles.current(total)]
+    rows, colors = heroes.LOOKS[titles.current(points)]
     c.sprite(heroes.portrait(rows, 18, 12, 3), 10, y + 7, colors, 2)
     c.text(f"LV {level.level(points)}", 52, y + 15, "#FFC94D", "big")
     for i, line in enumerate(ME["role"]):
@@ -342,7 +342,8 @@ def panels(c, days, trophies, skills, today):
 
 def draw(days, trophies, skills, now):
     today = now.date()
-    tier = titles.current(sum(days.values()))
+    points = level.experience(sum(days.values()), trophies, skills)
+    tier = titles.current(points)
     back, front, sign = Canvas(WIDTH, HEIGHT), Canvas(WIDTH, HEIGHT), Canvas(WIDTH, SCENE)
     coins, slimes, fire, ground = scene(back, days, today)
     logo(sign, titles.TITLES[tier][1])
@@ -359,7 +360,7 @@ def draw(days, trophies, skills, now):
         return result
 
     values = {item: value for item, value, _, _ in trophies}
-    power = level.level(level.experience(sum(days.values()), trophies, skills))
+    power = level.level(points)
     show = battle.battle(heroes.LOOKS[tier], tier, ground, coins, list(dict.fromkeys(slimes)), (SLIME, SLIME_COLORS), ITEM_COLORS,
                                          [values["potion"], values["sword"], values["flame"]], (eclipse(1.7), eclipse(2.1)), power, sum(days.values()) * power)
     fire_frames = both(FIRE, [fire], FIRE_COLORS)
@@ -406,10 +407,11 @@ def main():
     if not any(days.values()):
         raise SystemExit("GitHub returned no contributions; keeping the published image.")
     trophies, total = trophy_list(days, merged, now.date()), sum(days.values())
-    tier = titles.current(total)
+    points = level.experience(total, trophies, skills)
+    tier = titles.current(points)
     files = {
         "title.svg": draw(days, trophies, skills, now),
-        "titles.svg": titles.titles(total, FIRST_YEAR, trophies, ITEMS, ITEM_COLORS),
+        "titles.svg": titles.titles(points, total, FIRST_YEAR, trophies, ITEMS, ITEM_COLORS),
         **pages.build(days, now.date(), *heroes.LOOKS[tier], titles.TITLES[tier][1]),
     }
     for name, content in files.items():

@@ -1,10 +1,12 @@
-"""Titles: the main one grows with total contributions, side titles unlock at rank S."""
+"""Titles: the main one grows with the level, side titles unlock at rank S."""
 import math
 
+import level
 from pixels import GOLD, INK, MUTED, NAVY, TEXT, Canvas, bar, document, window
 
-TITLES = ((0, "Nameless"), (100, "Shadowborn"), (500, "Night Hunter"), (1000, "Moonblade"),
-          (2500, "Void Reaper"), (5000, "Sunslayer"), (8000, "Eclipse Monarch"), (12000, "Zero Light"))
+# the level it takes; languages alone are worth up to level 9, so the first step is past that
+TITLES = ((1, "Nameless"), (10, "Shadowborn"), (20, "Night Hunter"), (25, "Moonblade"),
+          (30, "Void Reaper"), (35, "Sunslayer"), (40, "Eclipse Monarch"), (50, "Zero Light"))
 # item on the trophy shelf: title, what it takes
 SIDE_TITLES = {
     "cup": ("Branch Slayer", "{} merged PRs"),
@@ -22,13 +24,18 @@ MEDAL = ["kRk...kRk", "kRRk.kRRk", ".kRRkRRk.", "..kkkkk..", ".klllmmk.", "klmmm
 LOCKED = {"k": INK, "R": "#30357A", "l": "#474D96", "m": "#3A3F86", "d": "#2C3070"}
 
 
-def current(total):
-    """Index of the title earned with this many contributions."""
-    return max(i for i, (need, _) in enumerate(TITLES) if total >= need)
+def current(points):
+    """Index of the title earned with this much experience."""
+    return max(i for i, (need, _) in enumerate(TITLES) if level.level(points) >= need)
 
 
-def next_goal(total):
-    return TITLES[min(current(total) + 1, len(TITLES) - 1)][0]
+def progress(points):
+    """Share of the way from this title to the next one, and the level it takes (None at the last title)."""
+    tier = current(points)
+    if tier + 1 == len(TITLES):
+        return 1, None
+    low, high = (level.STEP * need * need if need > 1 else 0 for need, _ in TITLES[tier:tier + 2])
+    return (points - low) / (high - low), TITLES[tier + 1][0]
 
 
 def crest(c, tier, frame):
@@ -70,11 +77,11 @@ def crest(c, tier, frame):
         c.rect(21 - min(tier, 5) * 3 + i * 6 - 1, 36, 3, 3, GOLD if ribbon != GOLD else "#FFFFFF")
 
 
-def titles(total, first_year, trophies, items, colors):
+def titles(points, total, first_year, trophies, items, colors):
     height = 222
     c, frames = Canvas(250, height), (Canvas(250, height), Canvas(250, height))
     c.rect(0, 0, 250, height, INK)
-    tier, goal = current(total), next_goal(total)
+    tier, (share, goal) = current(points), progress(points)
     name = TITLES[tier][1]
     c.text("Titles", 6, 12, GOLD, "big")
     note = f"next: {TITLES[tier + 1][1]}" if tier + 1 < len(TITLES) else "the last title"
@@ -88,9 +95,10 @@ def titles(total, first_year, trophies, items, colors):
         crest(art, tier, index)
         frame.paste(art, 11, 23)
     c.text(name, 62, 36, GOLD, "big")
-    c.text(f"{total:,} contributions since {first_year}", 62, 47, TEXT)
-    bar(c, 62, 53, 134, total / goal, GOLD)
-    c.text(f"{goal:,}", 238, 58, MUTED, "small", "end")
+    c.text(f"LV {level.level(points)}", 238, 36, TEXT, "big", "end")
+    c.text(f"{points:,} EXP, {total:,} contributions since {first_year}", 62, 47, TEXT, fit=176)
+    bar(c, 62, 53, 140, share, GOLD)
+    c.text(f"LV {goal}" if goal else "MAX", 238, 58, MUTED, "small", "end")
 
     for i, (need, title) in enumerate(TITLES):
         x, y = 9 + i // 4 * 117, 71 + i % 4 * 16
@@ -100,7 +108,7 @@ def titles(total, first_year, trophies, items, colors):
         light, middle, dark, ribbon = METALS[i]
         c.sprite(MEDAL, x + 5, y + 2, {"k": INK, "l": light, "m": middle, "d": dark, "R": ribbon} if earned else LOCKED)
         c.text(title, x + 19, y + 10.5, TEXT if earned else "#8C95CC", fit=64)
-        c.text(f"{need:,}", x + 110, y + 10.5, MUTED if earned else "#8C95CC", "small", "end")
+        c.text(f"LV {need}", x + 110, y + 10.5, MUTED if earned else "#8C95CC", "small", "end")
 
     c.text("Side titles", 11, 146, GOLD)
     for x in range(61, 238, 4):
@@ -117,4 +125,4 @@ def titles(total, first_year, trophies, items, colors):
         c.text(need.format(f"{steps[2]:,}") if earned else f"{value:,} of " + need.format(f"{steps[2]:,}"), x + 23, y + 18, MUTED if earned else "#8C95CC", fit=88)
     body = f'{c.svg()}<g class="a slow">{frames[0].svg()}</g><g class="b slow">{frames[1].svg()}</g>'
     earned = [SIDE_TITLES[item][0] for item, value, _, steps in trophies if value >= steps[2]]
-    return document(250, height, body, f"Title: {name}. Side titles: {', '.join(earned) or 'none yet'}")
+    return document(250, height, body, f"Title: {name}, level {level.level(points)}. Side titles: {', '.join(earned) or 'none yet'}")

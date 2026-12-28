@@ -24,20 +24,29 @@ Never write the token into a file. That scope can also change your repositories,
 
 ## Titles and levels
 
-The title grows with all your contributions since `first_year`:
+The level grows with experience, and the title grows with the level:
 
-| Title | Contributions |
-|---|---|
-| Nameless | 0 |
-| Shadowborn | 100 |
-| Night Hunter | 500 |
-| Moonblade | 1,000 |
-| Void Reaper | 2,500 |
-| Sunslayer | 5,000 |
-| Eclipse Monarch | 8,000 |
-| Zero Light | 12,000 |
+| Title | Level | Experience |
+|---|---|---|
+| Nameless | 1 | 0 |
+| Shadowborn | 10 | 1,000 |
+| Night Hunter | 20 | 4,000 |
+| Moonblade | 25 | 6,250 |
+| Void Reaper | 30 | 9,000 |
+| Sunslayer | 35 | 12,250 |
+| Eclipse Monarch | 40 | 16,000 |
+| Zero Light | 50 | 25,000 |
 
-Every title has its own hero, three skills and an ultimate. The level also counts merged pull requests, active days, streaks and languages; see [`game/level.py`](game/level.py).
+Every title has its own hero, three skills and an ultimate. You gain experience for:
+
+- every contribution since `first_year`: 1
+- every merged pull request: 5
+- every active day: 4
+- every day of your longest streak: 20
+- every contribution on your best day: 10
+- your languages: up to 1,000 in total, more for a balanced mix
+
+The numbers are in [`game/level.py`](game/level.py) and [`game/titles.py`](game/titles.py).
 
 ## Try it on your computer
 
