@@ -1,5 +1,5 @@
 <p>
-<img src="https://raw.githubusercontent.com/Tama0026/Tama0026/stats/title.svg" width="100%" align="top" alt="Tama, Zero Light. A retro game title screen with my GitHub level, main languages and trophies">
+<img src="https://raw.githubusercontent.com/Tama0026/Tama0026/stats/title.svg" width="100%" align="top" alt="Tama. A retro game title screen with my GitHub level, main languages and trophies">
 <img src="https://raw.githubusercontent.com/Tama0026/Tama0026/stats/dialogue.svg" width="100%" align="top" alt="Hi! I'm a full-stack developer in Vietnam. I build Python backends, React and TypeScript frontends, and tools that put language models to work.">
 <img src="https://raw.githubusercontent.com/Tama0026/Tama0026/stats/titles.svg" width="100%" align="top" alt="My titles, earned with GitHub contributions, from Nameless up to Zero Light">
 <img src="https://raw.githubusercontent.com/Tama0026/Tama0026/stats/world.svg" width="100%" align="top" alt="World map of my past year on GitHub, one tile for each day. Busier days are forests, mountains and castles">
