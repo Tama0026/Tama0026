@@ -9,5 +9,3 @@
 <img src="https://raw.githubusercontent.com/Tama0026/Tama0026/stats/inventory.svg" width="100%" align="top" alt="Inventory. Backend: Python, Django, FastAPI, NestJS, GraphQL. Frontend: TypeScript, React, Next.js, Tailwind CSS, Ant Design, Electron. AI: MCP, LoRA, llama.cpp, Gemini, OpenCV, OCR. Data: PostgreSQL, SQLite, Prisma, Docker, GitHub Actions. Deploy: Vercel, Neon, Render, Azure, Firebase, Google Play Console. Veteran: C#, .NET, SQL Server, Flutter">
 <a href="mailto:mtam7896@gmail.com"><img src="https://raw.githubusercontent.com/Tama0026/Tama0026/stats/email.svg" width="50%" align="top" alt="Email me"></a><a href="https://www.topcv.vn/xem-cv/A1dbVQEHVAMFAlNVAghZUA1QBQEBBV8CCwFRAge9bd"><img src="https://raw.githubusercontent.com/Tama0026/Tama0026/stats/cv.svg" width="50%" align="top" alt="My CV"></a>
 </p>
-
-<sub>This page redraws itself from my GitHub activity every few hours. On the title screen, each step of ground is one of the last 24 weeks, a coin marks a week with five or more active days, and the flag marks the busiest one.</sub>
