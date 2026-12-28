@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["game/**", ".github/workflows/game.yml"]
+    paths: ["game/**", "profile.toml", ".github/workflows/game.yml"]
 
 permissions:
   contents: write

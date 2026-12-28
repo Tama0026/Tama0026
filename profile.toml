@@ -1,0 +1,70 @@
+# Everything personal on the page. Change this file and the pictures redraw themselves.
+# Letters: plain English ones only (no accents), because the pixel font has no others.
+
+name = "Tama"                        # the big logo, up to 9 letters
+nickname = "Tam"                     # who is speaking in the dialogue box, up to 9 letters
+role = ["Full-stack", "developer"]   # one or two short lines next to the portrait
+first_year = 2021                    # the year your GitHub account starts
+utc_offset = 7                       # your time zone, so that "today" is your today
+greeting = "Hi! I'm a full-stack developer in Vietnam. I build Python backends, React and TypeScript frontends, and tools that put language models to work."
+
+# login = "someone"                  # only needed if the repository belongs to another account
+
+# Private work is only counted with a token that can see it. If the token stops working, these numbers
+# are kept instead. They only apply to the account named here; delete this part if you don't need it.
+[fallback]
+login = "Tama0026"
+merged_prs = 620
+repositories = 16
+skills = { Python = 55, TypeScript = 33, "C#" = 7, Dart = 2 }
+
+# Quests: each one becomes quest-<key>.svg.
+# picture: office, arena or library. about: three lines at most. tools: up to 8 icons.
+[[quests]]
+key = "work"
+picture = "office"
+title = "Business apps"
+status = "Private, at work"
+about = "Dashboards, reporting and Excel automation on web and desktop, with an AI assistant over MCP."
+tools = ["django", "fastapi", "graphql", "react", "nextjs", "electron", "postgres", "docker"]
+
+[[quests]]
+key = "tft"
+picture = "arena"
+title = "Coaching TFT"
+status = "Private"
+about = "Reads the Teamfight Tactics screen with computer vision, then plans each round with a local LLM."
+tools = ["py", "opencv", "ocr", "llama", "cs"]
+
+[[quests]]
+key = "course"
+picture = "library"
+title = "Full Course"
+status = "Open source"
+about = "eLearning platform with AI-made lessons, anti-cheat exams and live gamification."
+tools = ["nextjs", "nestjs", "graphql", "postgres", "googlegemini"]
+
+# Inventory: up to 6 tools in a row, each as [icon, label].
+[[inventory]]
+group = "Backend"
+tools = [["py", "Python"], ["django", "Django"], ["fastapi", "FastAPI"], ["nestjs", "NestJS"], ["graphql", "GraphQL"]]
+
+[[inventory]]
+group = "Frontend"
+tools = [["ts", "TypeScript"], ["react", "React"], ["nextjs", "Next.js"], ["tailwind", "Tailwind"], ["antdesign", "Ant Design"], ["electron", "Electron"]]
+
+[[inventory]]
+group = "AI"
+tools = [["modelcontextprotocol", "MCP"], ["lora", "LoRA"], ["llama", "llama.cpp"], ["googlegemini", "Gemini"], ["opencv", "OpenCV"], ["ocr", "OCR"]]
+
+[[inventory]]
+group = "Data"
+tools = [["postgres", "PostgreSQL"], ["sqlite", "SQLite"], ["prisma", "Prisma"], ["docker", "Docker"], ["githubactions", "Actions"]]
+
+[[inventory]]
+group = "Deploy"
+tools = [["vercel", "Vercel"], ["neon", "Neon"], ["render", "Render"], ["azure", "Azure"], ["firebase", "Firebase"], ["googleplay", "Google Play"]]
+
+[[inventory]]
+group = "Veteran"
+tools = [["cs", "C#"], ["dotnet", ".NET"], ["sql", "SQL Server"], ["flutter", "Flutter"]]

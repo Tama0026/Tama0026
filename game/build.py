@@ -20,17 +20,16 @@ import battle
 import heroes
 import level
 import panels as pages
+import settings
 import titles
 from pixels import INK, MUTED, NAVY, TEXT, Canvas, bar, document, window
+from settings import ME
 
-LOGIN = "Tama0026"
-FIRST_YEAR = 2021
-VIETNAM = timezone(timedelta(hours=7))
+LOGIN, FIRST_YEAR = ME["login"], ME["first_year"]
+HERE = timezone(timedelta(hours=ME["utc_offset"]))
 # Private work is only visible to a token with access to it. If the token sees
 # less than this, the known values are kept.
-KNOWN_MERGED_PRS = 620
-KNOWN_REPOSITORIES = 16
-KNOWN_SKILLS = {"Python": 55, "TypeScript": 33, "C#": 7, "Dart": 2}
+KNOWN_MERGED_PRS, KNOWN_REPOSITORIES, KNOWN_SKILLS = (ME["fallback"][key] for key in ("merged_prs", "repositories", "skills"))
 
 WIDTH, SCENE, HEIGHT = 250, 144, 278
 WEEKS = 24
@@ -267,11 +266,12 @@ def scene(c, days, today):
 
 
 def logo(c, title):
-    x, y = 10, 38
+    x, y, name = 10, 38, ME["name"].upper()
+    scale = 3 if len(name) < 6 else 2
     fill = ["#FFF6CF", "#FFE59A", "#FFC94D", "#F6A53C", "#F2703F", "#D9483F"]
     for dx, dy, color in [(3, 4, INK), (2, 4, INK)] + [(i, j, INK) for i in (-2, -1, 0, 1, 2) for j in (-2, -1, 0, 1, 2)]:
-        c.text("TAMA", x + dx, y + dy, color, "big", scale=3)
-    c.text("TAMA", x, y, lambda py: fill[max(0, min(5, (py - y + 24) // 4))], "big", scale=3)
+        c.text(name, x + dx, y + dy, color, "big", scale=scale)
+    c.text(name, x, y, lambda py: fill[max(0, min(5, (py - y + 8 * scale) * 6 // (8 * scale)))], "big", scale=scale)
     for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1), (1, 1)):
         c.text(title, x + 2 + dx, y + 16 + dy, INK, "big")
     c.text(title, x + 2, y + 16, "#F3EEDC", "big")
@@ -307,8 +307,8 @@ def panels(c, days, trophies, skills, today):
     rows, colors = heroes.LOOKS[titles.current(total)]
     c.sprite(heroes.portrait(rows, 18, 12, 3), 10, y + 7, colors, 2)
     c.text(f"LV {level.level(points)}", 52, y + 15, "#FFC94D", "big")
-    c.text("Full-stack", 52, y + 24, TEXT)
-    c.text("developer", 52, y + 33, TEXT)
+    for i, line in enumerate(ME["role"]):
+        c.text(line, 52, y + 24 + i * 9, TEXT, fit=68)
     c.text("EXP", 9, y + 42, MUTED, "small")
     bar(c, 28, y + 37, 38, share, "#6CCB62")
     c.text(f"{points:,}/{goal:,}" if goal else "MAX", 118, y + 42, TEXT, "small", "end", fit=48)
@@ -382,7 +382,7 @@ def draw(days, trophies, skills, now):
         clouds.rect(x, y, w, 2, "#E89AA6")
         clouds.rect(x + 4, y - 2, w - 11, 2, "#FFC9B0")
         clouds.rect(x + 9, y - 4, w // 3, 2, "#FFE3C4")
-    label = f"Tama, {titles.TITLES[tier][1]}. " + ", ".join(f"{v:,} {name}" for _, v, name, _ in trophies)
+    label = f"{ME['name']}, {titles.TITLES[tier][1]}. " + ", ".join(f"{v:,} {name}" for _, v, name, _ in trophies)
     pair = lambda frames, kind="": f'<g class="a {kind}">{frames[0]}</g><g class="b {kind}">{frames[1]}</g>'
     # the stage has rounded top corners; its bottom edge hides behind the panels
     before = f'{show["defs"]}<defs>{sky()}<clipPath id="stage"><rect width="{WIDTH}" height="{SCENE + 4}" rx="2.5"/></clipPath><clipPath id="page"><rect width="{WIDTH}" height="{HEIGHT + 4}" rx="2.5"/></clipPath></defs>'
@@ -398,7 +398,10 @@ def draw(days, trophies, skills, now):
 def main():
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
-    now = datetime.now(VIETNAM)
+    wrong = settings.problems(ME, pages.KNOWN_ICONS, pages.PICTURES)
+    if wrong:
+        raise SystemExit("Please fix profile.toml:\n- " + "\n- ".join(wrong))
+    now = datetime.now(HERE)
     days, merged, skills = fetch(now.date())
     if not any(days.values()):
         raise SystemExit("GitHub returned no contributions; keeping the published image.")
