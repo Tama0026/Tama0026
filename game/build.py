@@ -32,7 +32,7 @@ KNOWN_MERGED_PRS = 620
 KNOWN_REPOSITORIES = 16
 KNOWN_SKILLS = {"Python": 55, "TypeScript": 33, "C#": 7, "Dart": 2}
 
-WIDTH, SCENE, HEIGHT, BAR = 250, 144, 278, 36
+WIDTH, SCENE, HEIGHT = 250, 144, 278
 WEEKS = 24
 RANKS = ("C", "B", "A", "S", "SS")
 RANK_COLORS = {"C": "#9AA5C9", "B": "#7FD0E8", "A": "#8BE08A", "S": "#FFC94D", "SS": "#FF8A70"}
@@ -121,13 +121,14 @@ def sky():
     """Dithered dusk, as a tile four pixels wide."""
     colors = ["#0D0F33", "#171A52", "#2B2A78", "#51409A", "#8A56A8", "#CF7396", "#F6A27C", "#FFD08F"]
     bayer = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
-    tile = Canvas(4, SCENE)
+    tile = Canvas(4, SCENE + 8)
     for y in range(SCENE):
         position = min(1, y / 120) ** 1.15 * (len(colors) - 1)
         for x in range(4):
             step = int(position) + (position % 1 > (bayer[y % 4][x] + .5) / 16)
             tile.dot(x, y, colors[min(step, len(colors) - 1)])
-    return f'<pattern id="sky" width="4" height="{SCENE}" patternUnits="userSpaceOnUse">{tile.svg()}</pattern>'
+    tile.rect(0, SCENE, 4, 8, colors[0])  # the tile wraps around: without this the horizon bleeds into the top edge
+    return f'<pattern id="sky" width="4" height="{SCENE + 8}" patternUnits="userSpaceOnUse">{tile.svg()}</pattern>'
 
 
 def peak(c, cx, top, base, spread, light, dark, snow, shade, rng):
@@ -382,18 +383,15 @@ def draw(days, trophies, skills, now):
         clouds.rect(x + 4, y - 2, w - 11, 2, "#FFC9B0")
         clouds.rect(x + 9, y - 4, w // 3, 2, "#FFE3C4")
     label = f"Tama, {titles.TITLES[tier][1]}. " + ", ".join(f"{v:,} {name}" for _, v, name, _ in trophies)
-    saved = f"Saved {now.day} {now:%b %Y, %H:%M}"
     pair = lambda frames, kind="": f'<g class="a {kind}">{frames[0]}</g><g class="b {kind}">{frames[1]}</g>'
-    before = (f'{show["defs"]}<defs>{sky()}<clipPath id="stage"><rect width="{WIDTH}" height="{SCENE}"/></clipPath><clipPath id="screen"><rect width="1000" height="1200" rx="10"/></clipPath></defs>'
-              f'<g clip-path="url(#screen)"><rect width="1000" height="{BAR + 4}" fill="#2B2D36"/></g>'
-              '<g font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="17" fill="#DADCE3"><text x="20" y="24">File</text><text x="68" y="24">Emulation</text>'
-              f'<text x="166" y="24">Options</text><text x="980" y="24" text-anchor="end" fill="#A6A9B6">{saved}</text></g>')
+    # the stage has rounded top corners; its bottom edge hides behind the panels
+    before = f'{show["defs"]}<defs>{sky()}<clipPath id="stage"><rect width="{WIDTH}" height="{SCENE + 4}" rx="2.5"/></clipPath></defs>'
     scenery = (f'<rect width="{WIDTH}" height="{SCENE}" fill="url(#sky)"/><g class="star">{comet.svg()}</g>{pair((eclipse(1), eclipse(1.7)), "sun")}<g class="cloud">{clouds.svg()}</g>'
                f'{back.svg()}{pair(sparks, "slow")}{show["world"]}{pair(fire_frames, "fast")}{embers}')
     body = (f'<g clip-path="url(#stage)"><g class="t" style="animation-name:{show["camera"]}">{scenery}{show["front"]}</g>'
             f'{show["styles"].show(sign.svg(), *show["calm"])}{show["overlay"]}</g>{front.svg()}')
     before = show["styles"].style() + before
-    return document(WIDTH, HEIGHT, body, label, BAR, before)
+    return document(WIDTH, HEIGHT, body, label, before)
 
 
 def main():

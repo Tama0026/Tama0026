@@ -105,11 +105,11 @@ class Canvas:
         return "".join(f'<path fill="{c}" d="{"".join(d)}"/>' for c, d in paths.items()) + "".join(self.labels)
 
 
-def document(width, height, body, label, top=0, before=""):
+def document(width, height, body, label, before=""):
     label = label.replace("&", "&amp;").replace('"', "&quot;")
-    w, h = width * SCALE, height * SCALE + top
+    w, h = width * SCALE, height * SCALE
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" role="img" aria-label="{label}"><style>{STYLE}</style>{before}'
-            f'<g transform="translate(0 {top}) scale({SCALE})" shape-rendering="crispEdges">{body}</g></svg>\n')
+            f'<g transform="scale({SCALE})" shape-rendering="crispEdges">{body}</g></svg>\n')
 
 
 def text_width(value):
