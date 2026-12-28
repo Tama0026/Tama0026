@@ -4,8 +4,10 @@ import unittest
 import xml.dom.minidom
 
 import build
+import level
 import panels
 import settings
+import titles
 
 TEXT = settings.FILE.read_text(encoding="utf-8")
 TODAY = datetime.date(2026, 12, 28)
@@ -41,6 +43,27 @@ class Settings(unittest.TestCase):
                 found = wrong(settings.read(TEXT) | change)
                 self.assertEqual(len(found), 1, found)
                 self.assertIn(message, found[0])
+
+
+class Titles(unittest.TestCase):
+    def test_the_title_changes_exactly_at_its_level(self):
+        for i, (need, name) in enumerate(titles.TITLES[1:], 1):
+            points = level.STEP * need * need
+            self.assertEqual((titles.current(points), titles.current(points - 1)), (i, i - 1), name)
+
+    def test_progress_starts_over_with_every_title(self):
+        self.assertEqual(titles.progress(0), (0, 10))
+        self.assertEqual(titles.progress(9000), (0, 35))
+        self.assertEqual(titles.progress(10625), (.5, 35))
+        self.assertEqual(titles.progress(10 ** 6), (1, None))
+
+    def test_languages_alone_do_not_earn_a_title(self):
+        self.assertEqual(titles.current(level.experience(0, [], dict.fromkeys("abcd", 25)) - 1), 0)
+
+    def test_the_first_and_the_last_title_can_be_drawn(self):
+        for points, total in ((0, 0), (10 ** 6, 10 ** 6)):
+            trophies = build.trophy_list({TODAY.isoformat(): 1}, 0, TODAY)
+            xml.dom.minidom.parseString(titles.titles(points, total, 2021, trophies, build.ITEMS, build.ITEM_COLORS))
 
 
 class Pictures(unittest.TestCase):

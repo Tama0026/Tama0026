@@ -1,7 +1,7 @@
 <p>
 <img src="https://raw.githubusercontent.com/Tama0026/Tama0026/stats/title.svg" width="100%" align="top" alt="Tama. A retro game title screen with my GitHub level, main languages and trophies">
 <img src="https://raw.githubusercontent.com/Tama0026/Tama0026/stats/dialogue.svg" width="100%" align="top" alt="Hi! I'm a full-stack developer in Vietnam. I build Python backends, React and TypeScript frontends, and tools that put language models to work.">
-<img src="https://raw.githubusercontent.com/Tama0026/Tama0026/stats/titles.svg" width="100%" align="top" alt="My titles, earned with GitHub contributions, from Nameless up to Zero Light">
+<img src="https://raw.githubusercontent.com/Tama0026/Tama0026/stats/titles.svg" width="100%" align="top" alt="My titles, earned by levelling up, from Nameless at level 1 to Zero Light at level 50">
 <img src="https://raw.githubusercontent.com/Tama0026/Tama0026/stats/world.svg" width="100%" align="top" alt="World map of my past year on GitHub, one tile for each day. Busier days are forests, mountains and castles">
 <img src="https://raw.githubusercontent.com/Tama0026/Tama0026/stats/quest-work.svg" width="100%" align="top" alt="Quest: business apps (private, at work). Web and desktop apps for dashboards, reporting and Excel automation, with an AI assistant built in through MCP. Django, FastAPI, GraphQL, React, Next.js, Electron, PostgreSQL, Docker.">
 <img src="https://raw.githubusercontent.com/Tama0026/Tama0026/stats/quest-tft.svg" width="100%" align="top" alt="Quest: Coaching TFT (private). Reads the Teamfight Tactics screen with computer vision, then plans each round with a local LLM. Python, OpenCV, OCR, llama.cpp, C#.">
