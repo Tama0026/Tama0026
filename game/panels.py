@@ -262,8 +262,8 @@ def library(c, f):
 QUESTS = {
     "work": (office, "Business apps", "Private, at work", "Dashboards, reporting and Excel automation on web and desktop, with an AI assistant over MCP.",
              ("django", "fastapi", "graphql", "react", "nextjs", "electron", "postgres", "docker")),
-    "tft": (arena, "TFT Strategy LLM", "Private", "A fine-tuned Qwen3-0.6B that plans Teamfight Tactics rounds in Vietnamese, even on a phone.",
-            ("py", "lora", "llama")),
+    "tft": (arena, "Coaching TFT", "Private", "Reads the Teamfight Tactics screen with computer vision, then plans each round with a local LLM.",
+            ("py", "opencv", "ocr", "llama", "cs")),
     "course": (library, "Full Course", "Open source", "eLearning platform with AI-made lessons, anti-cheat exams and live gamification.",
                ("nextjs", "nestjs", "graphql", "postgres", "googlegemini")),
 }
