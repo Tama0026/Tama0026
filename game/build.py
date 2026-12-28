@@ -304,8 +304,7 @@ def panels(c, days, trophies, skills, today):
     window(c, 3, y, 121, 46)
     c.rect(9, y + 6, 38, 26, INK)
     c.rect(10, y + 7, 36, 24, "#8A56A8")
-    rows, colors = heroes.LOOKS[titles.current(points)]
-    c.sprite(heroes.portrait(rows, 18, 12, 3), 10, y + 7, colors, 2)
+    heroes.face(c, heroes.LOOKS[titles.current(points)], 10, y + 7, 36, 24, 3)
     c.text(f"LV {level.level(points)}", 52, y + 15, "#FFC94D", "big")
     for i, line in enumerate(ME["role"]):
         c.text(line, 52, y + 24 + i * 9, TEXT, fit=68)
@@ -412,7 +411,7 @@ def main():
     files = {
         "title.svg": draw(days, trophies, skills, now),
         "titles.svg": titles.titles(points, total, FIRST_YEAR, trophies, ITEMS, ITEM_COLORS),
-        **pages.build(days, now.date(), *heroes.LOOKS[tier], titles.TITLES[tier][1]),
+        **pages.build(days, now.date(), heroes.LOOKS[tier], titles.TITLES[tier][1]),
     }
     for name, content in files.items():
         (out / name).write_text(content, encoding="utf-8", newline="\n")

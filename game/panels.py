@@ -329,7 +329,7 @@ def inventory():
 
 # ---------------------------------------------------------------- dialogue
 
-def dialogue(hero, colors, title):
+def dialogue(look, title):
     c, arrow = Canvas(250, 64), Canvas(250, 64)
     c.rect(0, 0, 250, 64, INK)
     window(c, 3, 8, 244, 54)
@@ -344,7 +344,7 @@ def dialogue(hero, colors, title):
             if (x + y) % 2 and y > 34 or y > 42:
                 c.dot(x, y, "#CF7396")
     face = Canvas(38, 36)
-    face.sprite(heroes.portrait(hero, 19, 18), 0, 0, colors, 2)
+    heroes.face(face, look, 0, 0, 38, 36)
     c.paste(face, 201, 17)
     text = ME["greeting"]
     lines = wrap(text, 180)
@@ -373,9 +373,9 @@ def button(label, rows, side):
     return document(125, 30, c.svg(), label)
 
 
-def build(days, today, hero, colors, title):
+def build(days, today, look, title):
     return {
-        "dialogue.svg": dialogue(hero, colors, title),
+        "dialogue.svg": dialogue(look, title),
         "world.svg": world(days, today),
         **{f"quest-{key}.svg": quest(key, n == 0) for n, key in enumerate(QUESTS)},
         "inventory.svg": inventory(),
