@@ -4,7 +4,7 @@ import math
 from pixels import GOLD, INK, MUTED, NAVY, TEXT, Canvas, bar, document, window
 
 TITLES = ((0, "Nameless"), (100, "Shadowborn"), (500, "Night Hunter"), (1000, "Moonblade"),
-          (2500, "Void Reaper"), (5000, "Sunslayer"), (10000, "Eclipse Monarch"), (20000, "Zero Light"))
+          (2500, "Void Reaper"), (5000, "Sunslayer"), (8000, "Eclipse Monarch"), (12000, "Zero Light"))
 # item on the trophy shelf: title, what it takes
 SIDE_TITLES = {
     "cup": ("Branch Slayer", "{} merged PRs"),

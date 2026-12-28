@@ -5,6 +5,7 @@ import random
 from datetime import timedelta
 from pathlib import Path
 
+import heroes
 from pixels import GOLD, INK, LINE, MUTED, NAVY, PANEL, TEXT, Canvas, document, text_width, wrap, window
 
 ICONS = json.loads((Path(__file__).parent / "icons.json").read_text(encoding="utf-8"))
@@ -352,7 +353,7 @@ def dialogue(hero, colors, title):
             if (x + y) % 2 and y > 34 or y > 42:
                 c.dot(x, y, "#CF7396")
     face = Canvas(38, 36)
-    face.sprite([row[:13] for row in hero[:12]], 0, 0, colors, 3)
+    face.sprite(heroes.portrait(hero, 19, 18), 0, 0, colors, 2)
     c.paste(face, 201, 17)
     text = ("Hi! I'm a full-stack developer in Vietnam. I build Python backends, React and TypeScript frontends, "
             "and tools that put language models to work.")

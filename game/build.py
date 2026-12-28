@@ -16,6 +16,9 @@ from collections import Counter
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import battle
+import heroes
+import level
 import panels as pages
 import titles
 from pixels import INK, MUTED, NAVY, TEXT, Canvas, bar, document, window
@@ -88,16 +91,6 @@ def longest_streak(days):
 
 # ---------------------------------------------------------------- pixels
 
-HERO = [
-    "......kkkkkkk.....", "....kkDDDDDdkk....", "...kDDDDDDDDddk...", "..kDDDDdddddddk...",
-    "..kDDdkkkkkkkdk...", "..kDdksssssskdk...", "..kDdksesssesk....", "..kDdksesssesk....",
-    "..kDDkssssssk.....", "..kkDDkSsssk..k...", ".krrkrrrrrrk.kwk..", "krrrrrrrRRrk.kwk..",
-    "krRkrRRRRkkk.kwk..", ".kk.kddDDddk.kwk..", "...kDkddDddkkkwk..", "...kDkddydddDkwk..",
-    "...kDDkyyykdskyyk.", "....kkddyddkkkyk..", "....kdddddddk.kk..", "....kdddkdddk.....",
-    "....kddk.kddk.....", "....kggk.kggk.....", "...kkggk.kkggk....", "...kkkkk.kkkkk....",
-]
-HERO_COLORS = {"k": INK, "d": "#2E3480", "D": "#4C57B8", "s": "#F6C79B", "S": "#D99A72", "e": INK, "r": "#F2603F",
-               "R": "#B8382F", "w": "#EAF2FF", "y": "#FFC94D", "g": "#8B93C4"}
 ITEM_COLORS = {"k": INK, "y": "#FFC94D", "Y": "#FFF0B0", "o": "#D9862B", "r": "#F2603F", "R": "#B8382F", "w": "#FFFFFF",
                "b": "#4FA8E8", "B": "#2B62B8", "c": "#A8E6F5", "g": "#8B93C4", "G": "#D5DBF5", "n": "#8A5230", "v": "#A56BE0", "V": "#6B3BA8"}
 ITEMS = {
@@ -120,8 +113,6 @@ ITEMS = {
                "....kGvvvvgk....", "...kGvvvvvvgk...", "..kGvwvvvvvVgk..", ".kGvwvvvvwvVVgk.", ".kGvvvvvvvvVVgk.", ".kGvvvwvvvvVVgk.",
                ".kGVvvvvvvVVVgk.", "..kgVVVVVVVVgk..", "...kggggggggk...", "....kkkkkkkk...."],
 }
-COIN = [["..kkk..", ".kYyyk.", "kYywyok", "kYywyok", "kYywyok", ".kyyok.", "..kkk.."],
-        ["..kkk..", "..kYok.", "..kyok.", "..kyok.", "..kyok.", "..kYok.", "..kkk.."]]
 
 
 # ---------------------------------------------------------------- scene
@@ -270,19 +261,19 @@ def scene(c, days, today):
     coins = [(i * 10 + 2, steps[i] - 13) for i in range(WEEKS - 2) if weeks[i][1] >= 5 and i != busiest]
     quiet = [i for i in range(3, WEEKS - 5) if i != busiest and (i * 10 + 2, steps[i] - 13) not in coins] or [5, 14]
     slimes = [(i * 10, steps[i] - 7) for i in (quiet[0], quiet[len(quiet) // 2], quiet[-1])]
-    fire = (WEEKS - 2) * 10 - 8, steps[WEEKS - 3] - 8
+    fire = (WEEKS - 3) * 10 - 9, steps[WEEKS - 4] - 8
     return coins, slimes, fire, steps[-1]
 
 
-def logo(c):
+def logo(c, title):
     x, y = 10, 38
     fill = ["#FFF6CF", "#FFE59A", "#FFC94D", "#F6A53C", "#F2703F", "#D9483F"]
     for dx, dy, color in [(3, 4, INK), (2, 4, INK)] + [(i, j, INK) for i in (-2, -1, 0, 1, 2) for j in (-2, -1, 0, 1, 2)]:
         c.text("TAMA", x + dx, y + dy, color, "big", scale=3)
     c.text("TAMA", x, y, lambda py: fill[max(0, min(5, (py - y + 24) // 4))], "big", scale=3)
     for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1), (1, 1)):
-        c.text("Zero Light", x + 2 + dx, y + 16 + dy, INK, "big")
-    c.text("Zero Light", x + 2, y + 16, "#F3EEDC", "big")
+        c.text(title, x + 2 + dx, y + 16 + dy, INK, "big")
+    c.text(title, x + 2, y + 16, "#F3EEDC", "big")
 
 
 # ---------------------------------------------------------------- panels
@@ -306,18 +297,20 @@ def trophy_list(days, merged, today):
 def panels(c, days, trophies, skills, today):
     c.rect(0, SCENE, WIDTH, HEIGHT - SCENE, INK)
     total = sum(days.values())
-    goal = titles.next_goal(total)
+    points = level.experience(total, trophies, skills)
+    share, goal = level.progress(points)
     y = SCENE + 2
     window(c, 3, y, 121, 46)
     c.rect(9, y + 6, 38, 26, INK)
     c.rect(10, y + 7, 36, 24, "#8A56A8")
-    c.sprite([row[:13] for row in HERO[:12]], 15, y + 7, HERO_COLORS, 2)
-    c.text(f"LV {today.year - FIRST_YEAR}", 52, y + 15, "#FFC94D", "big")
+    rows, colors = heroes.LOOKS[titles.current(total)]
+    c.sprite(heroes.portrait(rows, 18, 12, 3), 10, y + 7, colors, 2)
+    c.text(f"LV {level.level(points)}", 52, y + 15, "#FFC94D", "big")
     c.text("Full-stack", 52, y + 24, TEXT)
     c.text("developer", 52, y + 33, TEXT)
     c.text("EXP", 9, y + 42, MUTED, "small")
-    bar(c, 28, y + 37, 38, total / goal, "#6CCB62")
-    c.text(f"{total:,}/{goal:,}", 118, y + 42, TEXT, "small", "end", fit=48)
+    bar(c, 28, y + 37, 38, share, "#6CCB62")
+    c.text(f"{points:,}/{goal:,}" if goal else "MAX", 118, y + 42, TEXT, "small", "end", fit=48)
 
     window(c, 126, y, 121, 46)
     for i, ((name, share), color) in enumerate(zip(skills.items(), ("#FFC94D", "#4FA8E8", "#A56BE0", "#4FD0B8"))):
@@ -348,18 +341,12 @@ def panels(c, days, trophies, skills, today):
 
 def draw(days, trophies, skills, now):
     today = now.date()
-    back, front = Canvas(WIDTH, HEIGHT), Canvas(WIDTH, HEIGHT)
+    tier = titles.current(sum(days.values()))
+    back, front, sign = Canvas(WIDTH, HEIGHT), Canvas(WIDTH, HEIGHT), Canvas(WIDTH, SCENE)
     coins, slimes, fire, ground = scene(back, days, today)
-    logo(front)
+    logo(sign, titles.TITLES[tier][1])
     panels(front, days, trophies, skills, today)
 
-    def frame(rows, x, y, palette):
-        c = Canvas(WIDTH, HEIGHT)
-        c.sprite(rows, x, y, palette)
-        return c.svg()
-
-    crouch = ["." * 18] + HERO[:18] + HERO[19:]
-    hero = frame(HERO, 229, ground - 24, HERO_COLORS), frame(crouch, 229, ground - 24, HERO_COLORS)
     def both(frames, places, palette):
         """Two animation frames of the same sprite in several places."""
         result = []
@@ -370,8 +357,10 @@ def draw(days, trophies, skills, now):
             result.append(c.svg())
         return result
 
-    coin_frames = both(COIN, coins, ITEM_COLORS)
-    slime_frames = both(SLIME, set(slimes), SLIME_COLORS)
+    values = {item: value for item, value, _, _ in trophies}
+    power = level.level(level.experience(sum(days.values()), trophies, skills))
+    show = battle.battle(heroes.LOOKS[tier], tier, ground, coins, list(dict.fromkeys(slimes)), (SLIME, SLIME_COLORS), ITEM_COLORS,
+                                         [values["potion"], values["sword"], values["flame"]], (eclipse(1.7), eclipse(2.1)), power, sum(days.values()) * power)
     fire_frames = both(FIRE, [fire], FIRE_COLORS)
     rng = random.Random(8)
     sparks = []
@@ -382,6 +371,8 @@ def draw(days, trophies, skills, now):
         for _ in range(5):
             c.dot(fire[0] + rng.randrange(1, 8), fire[1] - rng.randrange(1, 9), "#F6A53C")
         sparks.append(c.svg())
+    embers = "".join(f'<rect class="e" x="{fire[0] + 2 + i % 5}" y="{fire[1] + i % 3}" width="1" height="1" fill="{color}" style="animation-delay:-{i * .37:.2f}s"/>'
+                     for i, color in enumerate(("#FFC94D", "#F6A53C", "#F2603F", "#FFF0B0", "#F6A53C", "#FFC94D", "#F2603F")))
     comet = Canvas(WIDTH, SCENE)
     for i in range(14):
         comet.dot(168 + i, 14 - i // 2, "#FFFFFF" if i < 4 else "#FFE59A" if i < 9 else "#8A7BC8")
@@ -390,17 +381,18 @@ def draw(days, trophies, skills, now):
         clouds.rect(x, y, w, 2, "#E89AA6")
         clouds.rect(x + 4, y - 2, w - 11, 2, "#FFC9B0")
         clouds.rect(x + 9, y - 4, w // 3, 2, "#FFE3C4")
-    label = "Tama, Zero Light. " + ", ".join(f"{v:,} {name}" for _, v, name, _ in trophies)
+    label = f"Tama, {titles.TITLES[tier][1]}. " + ", ".join(f"{v:,} {name}" for _, v, name, _ in trophies)
     saved = f"Saved {now.day} {now:%b %Y, %H:%M}"
     pair = lambda frames, kind="": f'<g class="a {kind}">{frames[0]}</g><g class="b {kind}">{frames[1]}</g>'
-    before = (f'<defs>{sky()}<clipPath id="screen"><rect width="1000" height="1200" rx="10"/></clipPath></defs>'
+    before = (f'{show["defs"]}<defs>{sky()}<clipPath id="stage"><rect width="{WIDTH}" height="{SCENE}"/></clipPath><clipPath id="screen"><rect width="1000" height="1200" rx="10"/></clipPath></defs>'
               f'<g clip-path="url(#screen)"><rect width="1000" height="{BAR + 4}" fill="#2B2D36"/></g>'
               '<g font-family="Segoe UI,Helvetica,Arial,sans-serif" font-size="17" fill="#DADCE3"><text x="20" y="24">File</text><text x="68" y="24">Emulation</text>'
               f'<text x="166" y="24">Options</text><text x="980" y="24" text-anchor="end" fill="#A6A9B6">{saved}</text></g>')
-    body = "".join((
-        f'<rect width="{WIDTH}" height="{SCENE}" fill="url(#sky)"/>', f'<g class="star">{comet.svg()}</g>', pair((eclipse(1), eclipse(1.7)), "sun"),
-        f'<g class="cloud">{clouds.svg()}</g>', back.svg(), pair(sparks, "slow"), pair(coin_frames, "coin"), pair(slime_frames), pair(fire_frames, "fast"),
-        pair(hero), front.svg()))
+    scenery = (f'<rect width="{WIDTH}" height="{SCENE}" fill="url(#sky)"/><g class="star">{comet.svg()}</g>{pair((eclipse(1), eclipse(1.7)), "sun")}<g class="cloud">{clouds.svg()}</g>'
+               f'{back.svg()}{pair(sparks, "slow")}{show["world"]}{pair(fire_frames, "fast")}{embers}')
+    body = (f'<g clip-path="url(#stage)"><g class="t" style="animation-name:{show["camera"]}">{scenery}{show["front"]}</g>'
+            f'{show["styles"].show(sign.svg(), *show["calm"])}{show["overlay"]}</g>{front.svg()}')
+    before = show["styles"].style() + before
     return document(WIDTH, HEIGHT, body, label, BAR, before)
 
 
@@ -412,11 +404,11 @@ def main():
     if not any(days.values()):
         raise SystemExit("GitHub returned no contributions; keeping the published image.")
     trophies, total = trophy_list(days, merged, now.date()), sum(days.values())
-    title = titles.TITLES[titles.current(total)][1]
+    tier = titles.current(total)
     files = {
         "title.svg": draw(days, trophies, skills, now),
         "titles.svg": titles.titles(total, FIRST_YEAR, trophies, ITEMS, ITEM_COLORS),
-        **pages.build(days, now.date(), HERO, HERO_COLORS, title),
+        **pages.build(days, now.date(), *heroes.LOOKS[tier], titles.TITLES[tier][1]),
     }
     for name, content in files.items():
         (out / name).write_text(content, encoding="utf-8", newline="\n")
