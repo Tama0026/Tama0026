@@ -25,6 +25,15 @@ OWN_ICONS = {
     "sql": ["..................", ".....kkkkkkkk.....", "...kkGGGGGGGGkk...", "..kGGwwwwwwGGGGk..", "..kgGGGGGGGGGGgk..", "..krkkGGGGGGkkrk..",
             "..krrrkkkkkkrrrk..", "..krwrrrrrrrrrrk..", "..krwrrrrrrrrrrk..", "..kgkkrrrrrrkkgk..", "..kGGGkkkkkkGGgk..", "..kGwGGGGGGGGGgk..",
             "..krkkGGGGGGkkrk..", "..krrrkkkkkkrrrk..", "..krwrrrrrrrrrrk..", "...kkrrrrrrrrkk...", ".....kkkkkkkk.....", ".................."],
+    "rust": ["..................", "......kk..kk......", "....kkoooooook....", "...kooorrrroook...", "..koorrkkkkrrrok..", "..korkkwwwwkkrok..",
+             ".korkkwwkkwwkkrok.", ".korkkwwkkwwkkrok.", ".korkkwwwwwkkkrok.", ".korkkwwkkwwkkrok.", ".korkkwwkkwwkkrok.", "..korkkwwkwwkrok..",
+             "..koorrkkkkrrrok..", "...kooorrrroook...", "....kkoooooook....", "......kk..kk......", "..................", ".................."],
+    "bevy": ["..................", ".........kkkk.....", ".......kkGGGGk....", "......kGGwwwwGk...", ".....kGGwwkkwwGk..", "....kGGwwwwwwwwGk.",
+             "...kGbbGwwwwwwwk..", "..kGbbbGwwwwwkk...", "..kGbbbbGwwwk.....", "...kGbbbGwwwk.....", "....kGbbGwwwGk....", ".....kGGwwwwGk....",
+             "......kGGwwwk.....", ".......kkwwk......", "........kkyk......", ".......kkyyyk.....", "........kkkk......", ".................."],
+    "pillow": ["..................", "....kkkkkkkkkk....", "...kbbbbbbbbbbk...", "..kbbwwwwwwwwbbk..", "..kbwwrrrrrrwwbk..", "..kbwryyyyyyrwbk..",
+               "..kbwrybbbbrywbk..", "..kbwrybbbbrywbk..", "..kbwryyyyyyrwbk..", "..kbwwrrrrrrwwbk..", "..kbbwwwwwwwwbbk..", "...kbbbbbbbbbbk...",
+               "....kkkk..kkkk....", ".......kcck.......", "......kcyyck......", ".....kcyyyyck.....", "......kkkkkk......", ".................."],
 }
 
 KNOWN_ICONS = {*ICONS, *OWN_ICONS}

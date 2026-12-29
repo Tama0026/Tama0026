@@ -44,6 +44,14 @@ status = "Open source"
 about = "eLearning platform with AI-made lessons, anti-cheat exams and live gamification."
 tools = ["nextjs", "nestjs", "graphql", "postgres", "googlegemini"]
 
+[[quests]]
+key = "zerolight"
+picture = "arena"
+title = "Zero Light"
+status = "Private"
+about = "Top-down pixel-art action RPG with 8 lands, 100 quests, 8 bosses and procedural art."
+tools = ["rust", "bevy", "py", "pillow"]
+
 # Inventory: up to 6 tools in a row, each as [icon, label].
 [[inventory]]
 group = "Backend"
@@ -64,6 +72,10 @@ tools = [["postgres", "PostgreSQL"], ["sqlite", "SQLite"], ["prisma", "Prisma"],
 [[inventory]]
 group = "Deploy"
 tools = [["vercel", "Vercel"], ["neon", "Neon"], ["render", "Render"], ["azure", "Azure"], ["firebase", "Firebase"], ["googleplay", "Google Play"]]
+
+[[inventory]]
+group = "Game & Systems"
+tools = [["rust", "Rust"], ["bevy", "Bevy"], ["pillow", "Pillow"]]
 
 [[inventory]]
 group = "Veteran"
